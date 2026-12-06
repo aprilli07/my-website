@@ -100,7 +100,6 @@ export default function Hero() {
             <span className="status-dot" />{" "}
             <span className="scramble">OPEN TO NEW OPPORTUNITIES</span>
           </span>
-          <span className="hero-location">BASED IN TORONTO / WATERLOO, CA</span>
         </div>
         <div className="hero-main">
           <div className="hero-heading">

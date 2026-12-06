@@ -125,7 +125,7 @@ export default function Contact() {
           </div>
           <div className="contact-note">
             <span>
-              BASED IN CANADA.
+              BASED IN CANADA/US.
               <br />
               THINKING BEYOND BORDERS.
             </span>

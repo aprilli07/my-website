@@ -9,12 +9,58 @@ import {
 } from "lucide-react";
 const projects = [
   {
+    title: "Tangent",
+    category: "AI / CONTENT DISCOVERY",
+    description:
+      "Follow the rabbit hole. An AI content discovery engine that maps 200K concepts and recommends where your curiosity should go next.",
+    tech: [
+      "Java",
+      "Spring Boot",
+      "Python",
+      "FastAPI",
+      "Kafka",
+      "PostgreSQL",
+      "pgvector",
+      "LightGBM",
+      "Terraform",
+      "EC2",
+      "S3",
+      "Docker",
+      "React Native",
+    ],
+    github: "https://github.com/aprilli07/tangent",
+    visual: "graph",
+  },
+  {
+    title: "Earnings Voice Alpha",
+    category: "ML / STOCK RETURN PREDICTION",
+    description:
+      "Listen between the lines. Turning how executives sound on earnings calls into signals for predicting stock returns.",
+    tech: [
+      "Python",
+      "PyTorch",
+      "Whisper",
+      "pyannote",
+      "openSMILE",
+      "FinBERT",
+      "LightGBM",
+      "DuckDB",
+      "PyArrow",
+      "FFmpeg",
+      "pytest",
+    ],
+    github: "https://github.com/aprilli07/earnings-voice-alpha",
+    visual: "earnings",
+  },
+  {
     title: "CityWatch",
     category: "AI / HACKCANADA 2026",
     description:
       "A smarter lens on the city. AI-powered infrastructure monitoring and prediction, built for the places we call home.",
     tech: [
       "Python",
+      "TypeScript",
+      "React Native",
       "TensorFlow",
       "Keras",
       "scikit-learn",
@@ -78,7 +124,164 @@ const ROADS = [
   "M400-20 340 370",
   "M-20 290 620 30",
 ];
-function ProjectVisual({ type }: { type: string }) {
+// Tangent's concept graph: nodes, the links between them, and one route
+// (by node index) that the recommender follows.
+const GRAPH_NODES = [
+  [60, 160],
+  [160, 200],
+  [80, 290],
+  [240, 105],
+  [270, 255],
+  [350, 55],
+  [370, 175],
+  [430, 295],
+  [480, 110],
+  [545, 215],
+  [560, 45],
+  [190, 320],
+];
+const GRAPH_EDGES = [
+  [0, 1],
+  [0, 3],
+  [1, 2],
+  [1, 4],
+  [1, 3],
+  [2, 11],
+  [3, 5],
+  [3, 6],
+  [4, 6],
+  [4, 11],
+  [4, 7],
+  [5, 8],
+  [5, 10],
+  [6, 8],
+  [6, 7],
+  [7, 9],
+  [8, 9],
+  [8, 10],
+];
+const GRAPH_ROUTE = [0, 3, 6, 8, 9];
+const routePath = GRAPH_ROUTE.map(
+  (node, i) => `${i ? "L" : "M"}${GRAPH_NODES[node].join(" ")}`,
+).join("");
+// A fixed, natural-looking voice waveform (no randomness, so SSR matches).
+const WAVE = [
+  28, 46, 62, 40, 75, 90, 58, 34, 52, 80, 96, 70, 44, 30, 56, 84, 66, 38, 50,
+  72, 92, 60, 36, 48, 68, 54, 32, 26,
+];
+function ProjectVisual({ type, index }: { type: string; index: number }) {
+  const caption = (
+    <span className="visual-caption">
+      CONCEPT VISUAL / {String(index + 1).padStart(2, "0")}
+    </span>
+  );
+  if (type === "graph")
+    return (
+      <div
+        className="project-visual graph-visual"
+        data-scene="graph"
+        aria-hidden="true"
+      >
+        <div className="graph-map">
+          <svg viewBox="0 0 600 350">
+            <g className="graph-edges" stroke="#7fae9c" strokeWidth="2">
+              {GRAPH_EDGES.map(([a, b]) => (
+                <path
+                  key={`${a}-${b}`}
+                  d={`M${GRAPH_NODES[a].join(" ")}L${GRAPH_NODES[b].join(" ")}`}
+                />
+              ))}
+            </g>
+            <path
+              className="graph-route"
+              d={routePath}
+              fill="none"
+              stroke="#1f3b33"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              className="graph-spark"
+              d={routePath}
+              fill="none"
+              stroke="#f4fbf7"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g className="graph-nodes">
+              {GRAPH_NODES.map(([x, y], i) => {
+                const onRoute = GRAPH_ROUTE.includes(i);
+                return (
+                  <circle
+                    key={i}
+                    cx={x}
+                    cy={y}
+                    r={onRoute ? 12 : 8}
+                    fill={onRoute ? "#1f3b33" : "#f4fbf7"}
+                    stroke="#1f3b33"
+                    strokeWidth={onRoute ? 0 : 2}
+                  />
+                );
+              })}
+            </g>
+          </svg>
+        </div>
+        <div className="visual-floating graph-label">
+          <span className="visual-logo">
+            <span className="status-dot" /> tangent
+          </span>
+          <span>WHERE CURIOSITY LEADS NEXT.</span>
+        </div>
+        {caption}
+      </div>
+    );
+  if (type === "earnings")
+    return (
+      <div
+        className="project-visual earnings-visual"
+        data-scene="earnings"
+        aria-hidden="true"
+      >
+        <div className="earnings-decoration">$</div>
+        <div className="earnings-card">
+          <div className="earnings-head">
+            <span>
+              <i className="earnings-live" /> EARNINGS CALL / Q3
+            </span>
+            <b>VOICE → SIGNAL</b>
+          </div>
+          <div className="earnings-wave">
+            {WAVE.map((height, i) => (
+              <i key={i} style={{ height: `${height}%` }} />
+            ))}
+          </div>
+          <svg
+            className="earnings-chart"
+            viewBox="0 0 300 80"
+            preserveAspectRatio="none"
+          >
+            <path
+              className="earnings-area"
+              d="M0 64 30 58 60 62 90 48 120 52 150 38 180 42 210 26 240 30 270 14 300 10V80H0Z"
+              fill="#e9cf87"
+            />
+            <path
+              className="earnings-line"
+              d="M0 64 30 58 60 62 90 48 120 52 150 38 180 42 210 26 240 30 270 14 300 10"
+              fill="none"
+              stroke="#4b3a12"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          <span className="earnings-badge">How it sounds ↗ what it does</span>
+        </div>
+        {caption}
+      </div>
+    );
   if (type === "city")
     return (
       <div
@@ -138,7 +341,7 @@ function ProjectVisual({ type }: { type: string }) {
           </span>
           <span>BETTER DATA. BETTER CITIES.</span>
         </div>
-        <span className="visual-caption">CONCEPT VISUAL / 01</span>
+        {caption}
       </div>
     );
   if (type === "nutrition")
@@ -176,7 +379,7 @@ function ProjectVisual({ type }: { type: string }) {
             Scan. Learn. Enjoy. <ArrowUpRight size={12} />
           </span>
         </div>
-        <span className="visual-caption">CONCEPT VISUAL / 02</span>
+        {caption}
       </div>
     );
   if (type === "mail")
@@ -219,7 +422,7 @@ function ProjectVisual({ type }: { type: string }) {
             ))}
           </div>
         </div>
-        <span className="visual-caption">CONCEPT VISUAL / 03</span>
+        {caption}
       </div>
     );
   return (
@@ -247,7 +450,7 @@ function ProjectVisual({ type }: { type: string }) {
           </div>
         ))}
       </div>
-      <span className="visual-caption">CONCEPT VISUAL / 04</span>
+      {caption}
     </div>
   );
 }
@@ -292,7 +495,7 @@ export default function Projects() {
                 className="project-visual-link"
                 aria-label={`Explore ${project.title} on GitHub`}
               >
-                <ProjectVisual type={project.visual} />
+                <ProjectVisual type={project.visual} index={i} />
                 <span className="project-open">
                   <ArrowUpRight size={24} />
                 </span>
@@ -335,7 +538,7 @@ export default function Projects() {
       </div>
       <div className="rail-hud" aria-hidden="true">
         <span className="rail-count">
-          <b>01</b> / 04
+          <b>01</b> / {String(projects.length).padStart(2, "0")}
         </span>
         <div className="rail-bar">
           <i />

@@ -14,6 +14,119 @@ const $ = (scope: Element, selector: string) =>
 const paused = (vars: gsap.TimelineVars = {}) =>
   gsap.timeline({ paused: true, ...vars });
 
+/** Links draw across the concept map, then the recommender's route lights up. */
+function graph(visual: HTMLElement): Scene {
+  const enter = paused({ defaults: { ease: "power3.out" } });
+  enter
+    .fromTo(
+      $(visual, ".graph-edges path"),
+      { drawSVG: "0%" },
+      {
+        drawSVG: "100%",
+        stagger: { each: 0.04, from: "random" },
+        duration: 0.7,
+        ease: "power2.inOut",
+      },
+    )
+    .from(
+      $(visual, ".graph-nodes circle"),
+      {
+        scale: 0,
+        transformOrigin: "50% 50%",
+        stagger: { each: 0.05, from: "random" },
+        duration: 0.6,
+        ease: "back.out(3)",
+      },
+      0.1,
+    )
+    .fromTo(
+      $(visual, ".graph-route"),
+      { drawSVG: "0%" },
+      { drawSVG: "100%", duration: 1.2, ease: "power2.inOut" },
+      0.7,
+    )
+    .from(
+      $(visual, ".graph-label"),
+      {
+        x: -70,
+        rotation: -14,
+        autoAlpha: 0,
+        duration: 0.9,
+        ease: "back.out(1.6)",
+      },
+      0.9,
+    );
+  // A spark keeps travelling the route, node to node.
+  const spark = $(visual, ".graph-spark");
+  gsap.set(spark, { drawSVG: "0% 0%" });
+  const loop = paused({ repeat: -1, repeatDelay: 0.6 });
+  loop
+    .fromTo(
+      spark,
+      { drawSVG: "0% 0%" },
+      { drawSVG: "88% 100%", duration: 1.8, ease: "power1.inOut" },
+    )
+    .to(spark, { drawSVG: "100% 100%", duration: 0.25, ease: "none" });
+  return { enter, loop };
+}
+
+/** The voice waveform rises, then the price line it predicts draws in. */
+function earnings(visual: HTMLElement): Scene {
+  const bars = $(visual, ".earnings-wave i");
+  const enter = paused({ defaults: { ease: "expo.out" } });
+  enter
+    .from($(visual, ".earnings-decoration"), {
+      rotation: 90,
+      scale: 0.4,
+      autoAlpha: 0,
+      duration: 1.4,
+    })
+    .from(
+      $(visual, ".earnings-card"),
+      {
+        y: 190,
+        rotation: -9,
+        scale: 0.8,
+        duration: 1.2,
+        ease: "back.out(1.3)",
+      },
+      0.1,
+    )
+    .from(
+      bars,
+      {
+        scaleY: 0,
+        transformOrigin: "50% 100%",
+        stagger: 0.025,
+        duration: 0.6,
+        ease: "back.out(2)",
+      },
+      0.5,
+    )
+    .fromTo(
+      $(visual, ".earnings-line"),
+      { drawSVG: "0%" },
+      { drawSVG: "100%", duration: 1.2, ease: "power2.inOut" },
+      0.8,
+    )
+    .from($(visual, ".earnings-area"), { autoAlpha: 0, duration: 0.8 }, 1.4)
+    .from(
+      $(visual, ".earnings-badge"),
+      { scale: 0, duration: 0.5, ease: "back.out(3)" },
+      1.6,
+    );
+  // The call keeps talking: bars rise and fall like live audio.
+  const loop = paused({ repeat: -1, repeatRefresh: true });
+  loop.to(bars, {
+    scaleY: () => gsap.utils.random(0.35, 1.1),
+    transformOrigin: "50% 100%",
+    duration: 0.45,
+    ease: "sine.inOut",
+    stagger: { each: 0.02, from: "random" },
+  });
+  return { enter, loop };
+}
+
 /** Blocks pop up, roads and the river draw in, pins drop onto the map. */
 function city(visual: HTMLElement): Scene {
   const enter = paused({ defaults: { ease: "power3.out" } });
@@ -181,6 +294,8 @@ function game(visual: HTMLElement): Scene {
 }
 
 const scenes: Record<string, (visual: HTMLElement) => Scene> = {
+  graph,
+  earnings,
   city,
   nutrition,
   mail,
@@ -284,6 +399,7 @@ function pinRail(stage: Stage) {
 
   const travel = () =>
     rail.scrollWidth + rail.offsetLeft * 2 - section.clientWidth;
+  const total = stage.$$(".project-card").length;
   let current = 1;
 
   const tween = gsap.to(rail, {
@@ -298,12 +414,15 @@ function pinRail(stage: Stage) {
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         gsap.set(".rail-bar i", { scaleX: self.progress });
-        const next = Math.min(4, Math.floor(self.progress * 4) + 1);
+        const next = Math.min(
+          total,
+          Math.floor(self.progress * total) + 1,
+        );
         if (next === current) return;
         current = next;
         gsap.to(count, {
           duration: 0.4,
-          scrambleText: { text: `0${next}`, chars: "0123456789", speed: 1 },
+          scrambleText: { text: String(next).padStart(2, "0"), chars: "0123456789", speed: 1 },
         });
       },
     },
@@ -356,7 +475,7 @@ function railDepth(stage: Stage, rail: gsap.core.Tween) {
     );
     gsap.fromTo(
       card.querySelector(
-        ".city-map, .nutrition-word, .mail-decoration, .guess-title",
+        ".graph-map, .earnings-decoration, .city-map, .nutrition-word, .mail-decoration, .guess-title",
       ),
       { xPercent: 9 },
       {

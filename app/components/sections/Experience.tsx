@@ -3,11 +3,11 @@ const experiences = [
   {
     company: "AuxioAI",
     title: "AI Applications Developer",
-    duration: "OCT 2026 — PRESENT",
+    duration: "OCT 2026 — DEC 2026",
     description: [
-      "Architected an LLM pipeline extracting structured job data from transcripts with 100% accuracy across 150 fields.",
-      "Implemented caller recognition, identifying 72% of returning callers, with identity matching, customer history retrieval, and tenant isolation.",
-      "Built an automated LLM evaluation framework with deterministic scoring, adversarial testing, and regression detection.",
+      "Developed an LLM pipeline extracting structured job data from transcripts with 100% accuracy across 150 evaluated fields.",
+      "Implemented caller recognition and customer history retrieval using PostgreSQL, identifying 72% of returning callers with secure tenant isolation.",
+      "Built an automated LLM testing framework with deterministic scoring, adversarial testing, and regression detection.",
     ],
     skills: [
       "Python",
@@ -22,12 +22,13 @@ const experiences = [
   {
     company: "Ontario Power Generation",
     title: "Software Developer",
-    duration: "MAY 2026 — PRESENT",
+    duration: "MAY 2026 — DEC 2026",
     description: [
-      "Shipped ConstHub, a schema-driven reporting platform, cutting manual work 5x and $6M/year in projected savings.",
-      "Built a tool-calling LLM agent for automated form filling and natural-language dashboard queries, saving 15 hrs/wk.",
-      "Developed a Model Context Protocol (MCP) server exposing enterprise tools and resources, reducing agent hallucinations from 12% to 3%.",
-      "Migrated 10K+ legacy forms and aggregated 250K+ records into interactive safety analytics covering criticality trends, deficiencies, and compliance metrics.",
+      "Delivered ConstHub, a cloud-based reporting platform, cutting manual work 5x with $6M/year in projected savings.",
+      "Deployed containerized microservices on Azure Kubernetes with autoscaling and CI/CD, maintaining 99.9% availability.",
+      "Designed schema-driven forms and REST APIs supporting digital signatures, approval automation, and PDF generation.",
+      "Developed a tool-calling GenAI agent integrating enterprise tools via MCP, automating form filling and natural-language queries to save 15 hrs/wk.",
+      "Migrated 10K+ legacy forms and aggregated 250K+ records into interactive safety and compliance analytics.",
     ],
     skills: [
       "TypeScript",
@@ -47,18 +48,18 @@ const experiences = [
     title: "Software Developer",
     duration: "JAN 2026 — MAR 2026",
     description: [
-      "Built and launched a production lead-capture and onboarding website, increasing online submissions by ~35%.",
-      "Achieved a 95+ Lighthouse score and cut page load times from ~3s to ~1.2s through rendering and asset optimizations.",
+      "Delivered a production onboarding platform using Next.js and TypeScript, increasing online submissions by ~35%.",
+      "Achieved a 95+ Lighthouse score and cut page load times from 3s to 1.2s through rendering and asset optimizations.",
     ],
     skills: ["React", "Next.js", "TypeScript", "Resend", "Vercel"],
     kind: "WEB DEVELOPMENT",
     link: "https://acceleratealberta.ca",
   },
 ];
-// Figures like 10K+, 5x, ~35%, ~1.2s, $6M/year, 15 hrs/wk and "150 fields"
-// get highlighted and count up on reveal.
+// Figures like 10K+, 5x, ~35%, 99.9%, 1.2s, $6M/year, 15 hrs/wk and
+// "150 evaluated fields" get highlighted and count up on reveal.
 const METRIC =
-  /(~?\$?\d+[KM]?(?:[+×%]|x\b|\/year)|~\d+(?:\.\d+)?s\b|\d+ hrs\/wk|\d+(?= fields))/;
+  /(~?\$?\d+(?:\.\d+)?[KM]?(?:[+×%]|x\b|\/year|s\b)|\d+ hrs\/wk|\d+(?= (?:evaluated )?fields))/;
 function withMetrics(line: string) {
   return line.split(METRIC).map((part, i) =>
     i % 2 ? (

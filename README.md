@@ -4,7 +4,7 @@
 
 A simple, personal website/portfolio built with modern web tools. Clean, fast, and easy to extend.
 
-[![Website Demo](images/WebsiteDemo.png)](https://aprilli07.vercel.app/)
+[![Website Demo](images/WebsiteDemo-2026.png)](https://aprilli07.vercel.app/)
 
 ## Tech Stack
 - **Framework:** Next.js 16

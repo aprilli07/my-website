@@ -10,3 +10,4 @@ A simple, personal website/portfolio built with modern web tools. Clean, fast, a
 - **Framework:** Next.js 16
 - **UI:** React + Tailwind CSS
 - **Language:** TypeScript
+

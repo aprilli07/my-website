@@ -9,7 +9,7 @@ export default function About() {
         </p>
         <div>
           <p className="about-text">
-            I'm a Computer Science student at the University of Waterloo with 
+            I’m a Computer Science student at the University of Waterloo with 
             interests in software engineering, artificial intelligence,
             and distributed systems. I enjoy exploring new technologies, 
             understanding how things work, and building products that people find useful.

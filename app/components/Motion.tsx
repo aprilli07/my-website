@@ -768,6 +768,9 @@ function anchors(smoother: ScrollSmoother): Cleanup {
 export default function Motion() {
   useLayoutEffect(() => {
     const root = document.documentElement;
+    // Start every visit at the hero, not wherever the browser last was.
+    ScrollTrigger.clearScrollMemory("manual");
+    if (!location.hash) window.scrollTo(0, 0);
     const mm = gsap.matchMedia();
     mm.add(
       {

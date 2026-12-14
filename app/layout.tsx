@@ -23,10 +23,11 @@ export const viewport: Viewport = {
   themeColor: "#f2f0eb",
 };
 
-// Runs before first paint: shows the preloader and hides the hero until the
-// intro animation takes over. Gives up after a moment so content never stays
-// hidden if scripts fail.
-const motionScript = `try{var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){d.classList.remove("js-motion")},4000)}}catch(e){}`;
+// Runs before first paint: always start at the top (browsers otherwise
+// restore the old scroll position on reload), show the preloader and hide
+// the hero until the intro animation takes over. Gives up after a moment so
+// content never stays hidden if scripts fail.
+const motionScript = `try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(!location.hash)scrollTo(0,0);var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){d.classList.remove("js-motion")},4000)}}catch(e){}`;
 
 export default function RootLayout({
   children,

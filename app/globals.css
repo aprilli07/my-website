@@ -310,10 +310,37 @@ h2 {
     color 0.2s,
     background 0.2s;
 }
+.nav-links {
+  position: relative;
+}
+.nav-links a {
+  position: relative;
+  z-index: 1;
+}
 .nav-links a:hover,
 .nav-links a[aria-current="true"] {
   color: var(--text);
+}
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 9px;
   background: var(--bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--border);
+  visibility: hidden;
+}
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), #38bdf8);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 .nav-actions {
   display: flex;
@@ -437,6 +464,45 @@ h2 {
   font-weight: 500;
   color: var(--text);
 }
+.scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  translate: -50% 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.scroll-cue i {
+  position: relative;
+  width: 1px;
+  height: 44px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+.scroll-cue i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 16px;
+  background: var(--text);
+  animation: cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes cue {
+  from {
+    translate: 0 -16px;
+  }
+  to {
+    translate: 0 44px;
+  }
+}
 .hero-spotlight {
   position: absolute;
   left: 0;
@@ -476,42 +542,36 @@ h2 {
   gap: 12px;
   margin-top: 36px;
 }
+/* ---------- Introduction ---------- */
+.about {
+  padding-bottom: 96px;
+}
+.about-text {
+  max-width: 1040px;
+  margin: 0;
+  font-size: clamp(28px, 3.6vw, 46px);
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  color: var(--text);
+}
+
 /* ---------- Experience ---------- */
 .roles {
-  position: relative;
   display: grid;
-  gap: 20px;
-  padding-left: 48px;
-}
-.roles-line {
-  position: absolute;
-  left: 15px;
-  top: 40px;
-  bottom: 40px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--border);
-  overflow: hidden;
-}
-.roles-line i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(var(--accent), #38bdf8);
-  transform-origin: top;
+  gap: 24px;
 }
 .role {
   position: relative;
+  transform-origin: 50% 0%;
 }
-.role::before {
+.role::after {
   content: "";
   position: absolute;
-  left: -40px;
-  top: 40px;
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--accent);
-  border-radius: 50%;
-  background: var(--bg-subtle);
+  inset: -1px;
+  border-radius: inherit;
+  background: rgb(11 13 18 / var(--shade, 0));
+  pointer-events: none;
 }
 .role {
   display: grid;
@@ -615,74 +675,80 @@ h2 {
 }
 
 /* ---------- Projects ---------- */
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+.project-list {
+  border-top: 1px solid var(--border);
 }
-.project-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: #fff;
-  overflow: hidden;
-  transition:
-    border-color 0.25s,
-    box-shadow 0.25s,
-    translate 0.25s;
-}
-.project-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
-  translate: 0 -3px;
-}
-.project-cover {
+.project-row {
   position: relative;
-  display: block;
-  height: 300px;
-  margin: 8px 8px 0;
-  border-radius: calc(var(--radius-lg) - 8px);
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: 72px 1fr 240px;
+  gap: 32px;
+  padding: 44px 16px;
+  border-bottom: 1px solid var(--border);
   isolation: isolate;
 }
-.project-cover::after {
+.project-row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--bg-subtle);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.project-row:hover::before {
+  transform: scaleY(1);
+  transform-origin: top;
+}
+.project-num {
+  padding-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-3);
+  transition: color 0.3s;
+}
+.project-row:hover .project-num {
+  color: var(--accent-ink);
+}
+.project-main h3 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.project-row:hover h3 {
+  transform: translateX(14px);
+}
+.project-main h3 a::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(16 24 40 / 0.06);
-  pointer-events: none;
 }
-.project-body {
+.project-main p {
+  max-width: 580px;
+  margin: 14px 0 20px;
+  color: var(--text-2);
+}
+.project-side {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  padding: 24px 28px 28px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  text-align: right;
 }
 .project-category {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--text-3);
 }
-.project-body h3 {
-  margin-top: 6px;
-  font-size: 24px;
-  letter-spacing: -0.03em;
-}
-.project-body p {
-  margin: 10px 0 20px;
-  color: var(--text-2);
-}
-.project-body .chips {
-  margin-top: auto;
-}
 .project-links {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: 20px;
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  gap: 18px;
 }
 .project-links a {
   display: inline-flex;
@@ -695,6 +761,44 @@ h2 {
 }
 .project-links a:hover {
   color: var(--accent-ink);
+}
+.project-row-cover {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 260px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.project-preview {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 240px;
+  margin: -120px 0 0 -180px;
+  border-radius: 20px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  box-shadow:
+    0 30px 60px -20px rgb(16 24 40 / 0.35),
+    0 0 0 1px rgb(16 24 40 / 0.06);
+}
+.preview-item {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+  .project-row-cover {
+    display: none;
+  }
+}
+@media not all and (hover: hover) and (pointer: fine) and (min-width: 960px) {
+  .project-preview {
+    display: none;
+  }
 }
 
 /* ---------- Contact ---------- */
@@ -930,6 +1034,28 @@ h2 {
 .footer-bottom a:hover {
   color: var(--text);
 }
+.footer {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.footer-mark {
+  margin: 48px 0 -0.12em;
+  font-size: clamp(88px, 21vw, 300px);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.07em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text);
+  user-select: none;
+}
+/* Experience cards stack on top of each other on roomy screens. */
+@media (min-width: 960px) and (min-height: 700px) {
+  .role {
+    position: sticky;
+    top: calc(96px + var(--i) * 20px);
+  }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
@@ -963,15 +1089,6 @@ h2 {
   .mobile-nav a:hover {
     background: var(--bg-subtle);
   }
-  .roles {
-    padding-left: 28px;
-  }
-  .roles-line {
-    left: 6px;
-  }
-  .role::before {
-    left: -28px;
-  }
   .role {
     grid-template-columns: 1fr;
     gap: 24px;
@@ -993,9 +1110,28 @@ h2 {
     justify-self: start;
     margin-top: 12px;
   }
-  .project-grid,
   .contact-panel {
     grid-template-columns: 1fr;
+  }
+  .project-row {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 32px 0;
+  }
+  .project-row::before {
+    display: none;
+  }
+  .project-row:hover h3 {
+    transform: none;
+  }
+  .project-num {
+    display: none;
+  }
+  .project-side {
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    text-align: left;
   }
   .contact-panel {
     padding: 48px 36px;
@@ -1012,6 +1148,9 @@ h2 {
   .container {
     padding: 0 20px;
   }
+  .scroll-cue {
+    display: none;
+  }
   .hero {
     min-height: 0;
     padding: 72px 0 80px;
@@ -1027,8 +1166,8 @@ h2 {
   .role {
     padding: 24px 22px;
   }
-  .project-cover {
-    height: 260px;
+  .project-row-cover {
+    height: 220px;
   }
   .project-body {
     padding: 20px 22px 24px;
@@ -1061,10 +1200,9 @@ h2 {
   html {
     scroll-behavior: auto;
   }
-  .status-dot.live::after {
+  .status-dot.live::after,
+  .scroll-cue i::after {
     animation: none;
   }
-  .project-card:hover {
-    translate: none;
-  }
+
 }

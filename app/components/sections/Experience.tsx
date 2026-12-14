@@ -88,17 +88,18 @@ export default function Experience() {
             <p className="eyebrow">Experience</p>
             <h2>Where I’ve shipped</h2>
             <p className="lead">
-              From energy infrastructure to AI automation, I build software
-              that makes people’s everyday work measurably better.
+              From energy infrastructure to AI automation, I build software that
+              makes people’s everyday work measurably better.
             </p>
           </div>
         </div>
         <div className="roles">
-          <div className="roles-line" aria-hidden="true">
-            <i />
-          </div>
-          {experiences.map((exp) => (
-            <article className="role" key={exp.company}>
+          {experiences.map((exp, i) => (
+            <article
+              className="role"
+              key={exp.company}
+              style={{ "--i": i } as React.CSSProperties}
+            >
               <div className="role-side">
                 <span
                   className="company-badge"

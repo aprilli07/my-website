@@ -5,6 +5,7 @@ const columns = [
   {
     title: "Site",
     links: [
+      { name: "About", href: "#about" },
       { name: "Experience", href: "#experience" },
       { name: "Projects", href: "#projects" },
       { name: "Contact", href: "#contact" },
@@ -32,8 +33,8 @@ export default function Footer() {
               April Li
             </a>
             <p>
-              Software developer and Computer Science student at the
-              University of Waterloo. Based in Canada, open to the US.
+              Software developer and Computer Science student at the University
+              of Waterloo. Based in Canada, open to the US.
             </p>
           </div>
           {columns.map((column) => (
@@ -60,11 +61,16 @@ export default function Footer() {
           ))}
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} April Li. All rights reserved.</span>
+          <span>
+            © {new Date().getFullYear()} April Li. All rights reserved.
+          </span>
           <a className="text-link" href="#top">
             Back to top <ArrowUp size={14} />
           </a>
         </div>
+      </div>
+      <div className="footer-mark" aria-hidden="true">
+        April Li
       </div>
     </footer>
   );

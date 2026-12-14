@@ -113,8 +113,6 @@ const projects = [
   },
 ];
 
-const MAX_CHIPS = 6;
-
 export default function Projects() {
   return (
     <section id="projects" className="section">
@@ -133,41 +131,41 @@ export default function Projects() {
             href="https://github.com/aprilli07"
             target="_blank"
             rel="noopener noreferrer"
+            data-magnetic
           >
             View all on GitHub <ArrowUpRight size={16} />
           </a>
         </div>
-        <div className="project-grid">
-          {projects.map((project) => (
-            <article className="project-card" key={project.title}>
-              <a
-                href={project.link ?? project.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="project-cover"
-                aria-label={`Open ${project.title}`}
-              >
+        <div className="project-list">
+          {projects.map((project, i) => (
+            <article className="project-row" key={project.title} data-index={i}>
+              <div className="project-row-cover">
                 <ProjectVisual type={project.visual} />
-              </a>
-              <div className="project-body">
-                <span className="project-category">{project.category}</span>
-                <h3>{project.title}</h3>
+              </div>
+              <span className="project-num">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="project-main">
+                <h3>
+                  <a
+                    href={project.link ?? project.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {project.title}
+                  </a>
+                </h3>
                 <p>{project.description}</p>
                 <div className="chips">
-                  {project.tech.slice(0, MAX_CHIPS).map((tech) => (
+                  {project.tech.map((tech) => (
                     <span className="chip" key={tech}>
                       {tech}
                     </span>
                   ))}
-                  {project.tech.length > MAX_CHIPS && (
-                    <span
-                      className="chip"
-                      title={project.tech.slice(MAX_CHIPS).join(", ")}
-                    >
-                      +{project.tech.length - MAX_CHIPS} more
-                    </span>
-                  )}
                 </div>
+              </div>
+              <div className="project-side">
+                <span className="project-category">{project.category}</span>
                 <div className="project-links">
                   <a
                     href={project.github}
@@ -190,6 +188,14 @@ export default function Projects() {
             </article>
           ))}
         </div>
+      </div>
+      {/* Desktop: the hovered project's cover follows the cursor. */}
+      <div className="project-preview" aria-hidden="true">
+        {projects.map((project) => (
+          <div className="preview-item" key={project.title}>
+            <ProjectVisual type={project.visual} />
+          </div>
+        ))}
       </div>
     </section>
   );

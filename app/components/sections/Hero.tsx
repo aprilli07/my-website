@@ -24,24 +24,24 @@ export default function Hero() {
           Software developer building reliable products and{" "}
           <span className="gradient-text">practical AI.</span>
         </p>
-        <p className="hero-sub" data-hero>
-          I’m a Computer Science student at the University of Waterloo. I’ve
-          shipped cloud platforms at Ontario Power Generation, LLM pipelines at
-          AuxioAI, and production web apps at Accelerate Alberta.
-        </p>
         <div className="hero-actions" data-hero>
-          <a className="button button-primary" href="#projects">
+          <a className="button button-primary" href="#projects" data-magnetic>
             View my work <ArrowRight size={16} className="nudge" />
           </a>
           <a
             className="button button-secondary"
             href="/April_Li_Resume.pdf"
             download
+            data-magnetic
           >
             Download résumé <ArrowDown size={16} className="nudge-down" />
           </a>
         </div>
       </div>
+      <a className="scroll-cue" href="#about" aria-label="Scroll to introduction">
+        <span>Scroll</span>
+        <i />
+      </a>
     </section>
   );
 }

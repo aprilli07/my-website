@@ -141,6 +141,7 @@ export default function Contact() {
             <button
               className="button button-light"
               type="submit"
+              data-magnetic
               disabled={status === "sending"}
             >
               {status === "sending" ? (

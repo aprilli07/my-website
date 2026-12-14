@@ -1,26 +1,29 @@
 "use client";
 import { useLayoutEffect } from "react";
-import { gsap, ScrollTrigger, SplitText } from "./motion/gsap";
+import { gsap, ScrollSmoother, ScrollTrigger, SplitText } from "./motion/gsap";
 import { scenes, type Scene } from "./motion/scenes";
+import { cursor, listen, magnetic, type Cleanup } from "./motion/pointer";
 
-type Cleanup = () => void;
-
+const $ = <T extends HTMLElement = HTMLElement>(
+  selector: string,
+  scope: ParentNode = document,
+) => scope.querySelector<T>(selector);
 const $$ = <T extends Element = HTMLElement>(
   selector: string,
   scope?: Element,
 ) => gsap.utils.toArray<T>(selector, scope);
 
-/** Adds a listener and hands back the function that removes it. */
-function listen<K extends keyof HTMLElementEventMap>(
-  target: HTMLElement,
-  type: K,
-  handler: (event: HTMLElementEventMap[K]) => void,
-): Cleanup {
-  target.addEventListener(type, handler);
-  return () => target.removeEventListener(type, handler);
-}
+// The preloader runs once per page load, even if a resize rebuilds the rest.
+let introPlayed = false;
 
-/** Counts a figure like "$6M/year", "99.9%" or "250K+" up from zero. */
+/** Plays once when the element scrolls into view. */
+const onEnter = (trigger: Element | string, start = "top 80%") => ({
+  trigger,
+  start,
+  toggleActions: "play none none none",
+});
+
+/** Counts a figure like "$6M", "99.9%" or "15 hrs" up from zero. */
 function countUp(element: HTMLElement) {
   const text = element.textContent ?? "";
   const [, prefix, digits, suffix] =
@@ -30,89 +33,160 @@ function countUp(element: HTMLElement) {
   const value = { current: 0 };
   gsap.to(value, {
     current: Number(digits),
-    duration: 1.6,
+    duration: 2,
     ease: "power3.out",
     onUpdate: () => {
       element.textContent = `${prefix}${value.current.toFixed(decimals)}${suffix}`;
     },
-    // Always settle on the exact printed figure.
     onComplete: () => {
       element.textContent = text;
     },
   });
 }
 
-/** Rises a heading word by word from behind a mask. */
-function riseWords(element: Element | null, timeline: gsap.core.Timeline) {
-  if (!element) return;
-  const split = SplitText.create(element, { type: "words", mask: "words" });
-  timeline.from(split.words, {
-    yPercent: 120,
-    rotation: 6,
-    duration: 1.3,
-    stagger: 0.07,
+/** Rolls a stacked column of numbers to show the given row. */
+function rollTo(track: HTMLElement | null, index: number) {
+  if (!track) return;
+  const row = track.children[0] as HTMLElement | undefined;
+  gsap.to(track, {
+    y: -(row?.offsetHeight ?? 0) * index,
+    duration: 0.8,
+    ease: "expo.out",
+    overwrite: true,
   });
 }
 
-/** The name flips up letter by letter, then everything else follows in. */
-function intro() {
-  const items = $$("[data-hero]");
-  const name = document.querySelector<HTMLElement>(".hero-name");
-  gsap.set(items, { autoAlpha: 1 });
-  document.documentElement.classList.remove("js-motion");
+/** Section titles rise line by line from behind a mask. */
+function titles() {
+  $$(".section-title, .contact-title").forEach((title) => {
+    const split = SplitText.create(title, {
+      type: "lines",
+      mask: "lines",
+      linesClass: "title-line",
+    });
+    gsap.from(split.lines, {
+      yPercent: 110,
+      rotation: 3,
+      transformOrigin: "0% 100%",
+      duration: 1.4,
+      stagger: 0.12,
+      ease: "expo.out",
+      scrollTrigger: onEnter(title, "top 85%"),
+    });
+  });
+  $$(".label").forEach((label) => {
+    gsap.from(label, {
+      autoAlpha: 0,
+      y: 16,
+      duration: 1,
+      ease: "expo.out",
+      scrollTrigger: onEnter(label, "top 90%"),
+    });
+  });
+}
 
-  const chars = name
-    ? (SplitText.create(name, { type: "chars" }).chars as HTMLElement[])
-    : [];
+/* ------------------------------------------------------------------ */
+/* Preloader and hero                                                  */
+/* ------------------------------------------------------------------ */
+
+function intro(smoother: ScrollSmoother) {
+  const root = document.documentElement;
+  const preloader = $(".preloader");
+  const chars = SplitText.create(".hero-word", { type: "chars" })
+    .chars as HTMLElement[];
+  gsap.set([".hero-name", "[data-hero]", ".nav"], { visibility: "visible" });
+
+  if (introPlayed || !preloader) {
+    root.classList.remove("js-motion");
+    return chars;
+  }
+  introPlayed = true;
+  // Take over from the CSS that showed the preloader before hydration.
+  gsap.set(preloader, { display: "flex" });
+  root.classList.remove("js-motion");
+  smoother.paused(true);
+
+  const num = $(".preloader-num");
+  const count = { value: 0 };
+  const hero = 2.15;
   gsap
-    .timeline({ defaults: { ease: "expo.out" } })
-    .from(".site-header", { yPercent: -100, duration: 1.2 }, 0.2)
-    .from(
-      chars,
+    .timeline({
+      defaults: { ease: "expo.out" },
+      onComplete: () => {
+        smoother.paused(false);
+      },
+    })
+    .from(".preloader-word span", { yPercent: 110, duration: 1.1, stagger: 0.08 }, 0)
+    .from(".preloader-top", { autoAlpha: 0, duration: 0.8 }, 0)
+    .to(
+      count,
       {
-        yPercent: 90,
-        rotationX: -100,
-        autoAlpha: 0,
-        filter: "blur(12px)",
-        transformOrigin: "50% 100% -40px",
-        transformPerspective: 700,
-        duration: 1.5,
-        stagger: 0.07,
+        value: 100,
+        duration: 1.7,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          if (num) num.textContent = String(Math.round(count.value));
+        },
       },
       0,
     )
+    .to(".preloader-bar i", { scaleX: 1, duration: 1.7, ease: "power2.inOut" }, 0)
+    .to(
+      ".preloader-word span",
+      { yPercent: -110, duration: 0.6, stagger: 0.05, ease: "expo.in" },
+      1.55,
+    )
+    .to(
+      ".preloader-top, .preloader-bottom",
+      { autoAlpha: 0, duration: 0.4, ease: "power2.in" },
+      1.75,
+    )
+    .to(
+      preloader,
+      { clipPath: "inset(0% 0% 100% 0%)", duration: 1.1, ease: "expo.inOut" },
+      1.85,
+    )
+    .set(preloader, { display: "none" })
     .from(
-      ".hero-pill",
-      { y: -30, scale: 0.8, autoAlpha: 0, duration: 1.1, ease: "back.out(2)" },
-      0.35,
+      chars,
+      {
+        yPercent: 105,
+        rotationX: -90,
+        autoAlpha: 0,
+        filter: "blur(10px)",
+        transformOrigin: "50% 100% -60px",
+        transformPerspective: 900,
+        duration: 1.6,
+        stagger: 0.06,
+      },
+      hero,
+    )
+    .from(".hero-dot", { scale: 0, duration: 1, ease: "back.out(4)" }, hero + 0.7)
+    .from(
+      ".nav",
+      { yPercent: -100, autoAlpha: 0, duration: 1.2 },
+      hero + 0.3,
     )
     .from(
-      ".hero-tagline",
-      { y: 40, autoAlpha: 0, filter: "blur(14px)", duration: 1.3 },
-      0.55,
-    )
-    .from(".hero-actions", { y: 40, autoAlpha: 0, duration: 1.2 }, 0.8)
-    .from(".scroll-cue", { y: -20, autoAlpha: 0, duration: 1 }, 1.2)
-    .from(
-      ".hero-glow",
-      { scale: 0.3, autoAlpha: 0, duration: 2.4, stagger: 0.2 },
-      0,
+      ".hero-meta-item",
+      { y: 30, autoAlpha: 0, duration: 1.1, stagger: 0.08 },
+      hero + 0.3,
     )
     .from(
-      ".hero-grid",
-      { autoAlpha: 0, scale: 1.3, duration: 2.2, ease: "power2.out" },
-      0,
+      ".hero-intro",
+      { y: 40, autoAlpha: 0, filter: "blur(12px)", duration: 1.3 },
+      hero + 0.5,
+    )
+    .from(
+      ".hero-ring",
+      { scale: 0, rotation: -180, duration: 1.4, ease: "back.out(1.6)" },
+      hero + 0.6,
     );
+  return chars;
+}
 
-  // The glows drift, and the whole hero sinks away as you scroll past it.
-  gsap.to(".hero-glow", {
-    xPercent: (i) => (i ? -18 : 14),
-    yPercent: (i) => (i ? 16 : -10),
-    duration: 6,
-    ease: "sine.inOut",
-    repeat: -1,
-    yoyo: true,
-  });
+/** As you scroll away, the name's letters lift off at different speeds. */
+function heroScroll(chars: HTMLElement[]) {
   gsap
     .timeline({
       scrollTrigger: {
@@ -122,26 +196,42 @@ function intro() {
         scrub: true,
       },
     })
-    .to(".hero-name", { yPercent: 40, scale: 0.86, ease: "none" }, 0)
-    .to(".hero-inner", { y: 140, autoAlpha: 0, ease: "none" }, 0)
-    .to(".hero-bg", { yPercent: 35, ease: "none" }, 0)
-    .to(".scroll-cue", { autoAlpha: 0, ease: "none", duration: 0.2 }, 0);
-  return chars;
+    .to(
+      chars,
+      {
+        yPercent: (i) => -30 - ((i * 37) % 70),
+        rotation: (i) => (i % 2 ? 6 : -6),
+        ease: "none",
+      },
+      0,
+    )
+    .to(".hero-meta, .hero-foot", { y: -80, autoAlpha: 0, ease: "none" }, 0);
+
+  // The ring spins on its own and whips round faster with scroll speed.
+  const spin = gsap.to(".hero-ring-text", {
+    rotation: 360,
+    duration: 14,
+    repeat: -1,
+    ease: "none",
+  });
+  ScrollTrigger.create({
+    trigger: ".hero",
+    start: "top top",
+    end: "bottom top",
+    onUpdate: (self) => {
+      const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 120, 12);
+      gsap
+        .timeline()
+        .to(spin, { timeScale: boost * self.direction, duration: 0.2 })
+        .to(spin, { timeScale: 1, duration: 1.2, ease: "power2.out" });
+    },
+  });
 }
 
-/** Letters of the name swell toward the pointer, like a dock. */
-function proximity(chars: HTMLElement[]): Cleanup | undefined {
-  const hero = document.querySelector<HTMLElement>(".hero");
-  const light = document.querySelector<HTMLElement>(".hero-spotlight");
-  if (!hero || !light) return;
-  const lightX = gsap.quickTo(light, "x", {
-    duration: 0.8,
-    ease: "power3.out",
-  });
-  const lightY = gsap.quickTo(light, "y", {
-    duration: 0.8,
-    ease: "power3.out",
-  });
+/** Letters of the name fatten toward the pointer (Geist is a variable font). */
+function heroPointer(chars: HTMLElement[]): Cleanup | undefined {
+  const hero = $(".hero");
+  if (!hero) return;
   let centers: { x: number; y: number }[] = [];
   const measure = () => {
     centers = chars.map((char) => {
@@ -150,14 +240,8 @@ function proximity(chars: HTMLElement[]): Cleanup | undefined {
     });
   };
   const offs = [
-    listen(hero, "pointerenter", () => {
-      measure();
-      gsap.to(light, { opacity: 1, duration: 0.6 });
-    }),
+    listen(hero, "pointerenter", measure),
     listen(hero, "pointermove", (event) => {
-      const box = hero.getBoundingClientRect();
-      lightX(event.clientX - box.left);
-      lightY(event.clientY - box.top);
       chars.forEach((char, i) => {
         const center = centers[i];
         if (!center) return;
@@ -165,23 +249,20 @@ function proximity(chars: HTMLElement[]): Cleanup | undefined {
           event.clientX - center.x,
           event.clientY - center.y,
         );
-        const pull = Math.max(0, 1 - distance / 280);
+        const pull = Math.max(0, 1 - distance / 420);
         gsap.to(char, {
           fontWeight: 600 + 300 * pull,
-          yPercent: -8 * pull,
-          duration: 0.5,
+          duration: 0.6,
           ease: "power3.out",
           overwrite: "auto",
         });
       });
     }),
     listen(hero, "pointerleave", () => {
-      gsap.to(light, { opacity: 0, duration: 0.6 });
       gsap.to(chars, {
         fontWeight: 600,
-        yPercent: 0,
-        duration: 0.8,
-        ease: "elastic.out(1, 0.5)",
+        duration: 1,
+        ease: "power3.out",
         overwrite: "auto",
       });
     }),
@@ -189,123 +270,155 @@ function proximity(chars: HTMLElement[]): Cleanup | undefined {
   return () => offs.forEach((off) => off());
 }
 
-/** The introduction darkens word by word as you read down it. */
+/* ------------------------------------------------------------------ */
+/* About                                                               */
+/* ------------------------------------------------------------------ */
+
+/** The introduction inks in word by word as you read down it. */
 function about() {
-  const text = document.querySelector(".about-text");
-  if (!text) return;
-  const split = SplitText.create(text, { type: "words" });
-  gsap.fromTo(
-    split.words,
-    { color: "#cdd1d9" },
-    {
-      color: "#0b0d12",
-      stagger: 0.1,
-      ease: "none",
-      scrollTrigger: {
-        trigger: text,
-        start: "top 78%",
-        end: "bottom 45%",
-        scrub: true,
+  const text = $(".about-text");
+  if (text) {
+    const split = SplitText.create(text, { type: "words" });
+    gsap.fromTo(
+      split.words,
+      { opacity: 0.14 },
+      {
+        opacity: 1,
+        stagger: 0.1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: text,
+          start: "top 80%",
+          end: "bottom 50%",
+          scrub: true,
+        },
       },
-    },
-  );
-  gsap.from(".about .eyebrow", {
-    y: 24,
-    autoAlpha: 0,
-    duration: 1,
-    ease: "expo.out",
-    scrollTrigger: {
-      trigger: ".about",
-      start: "top 80%",
-      toggleActions: "play none none none",
-    },
-  });
-}
-
-function headers() {
-  $$(".section-header").forEach((header) => {
-    const timeline = gsap.timeline({
-      defaults: { ease: "expo.out" },
-      scrollTrigger: {
-        trigger: header,
-        start: "top 80%",
-        toggleActions: "play none none none",
-      },
-    });
-    riseWords(header.querySelector("h2"), timeline);
-    timeline.from(
-      $$(".eyebrow, .lead, .text-link", header),
-      { y: 30, autoAlpha: 0, duration: 1, stagger: 0.1 },
-      0.1,
     );
-  });
+  }
+  const stats = $$(".stat");
+  gsap
+    .timeline({
+      defaults: { ease: "expo.out" },
+      scrollTrigger: onEnter(".stats", "top 85%"),
+    })
+    .fromTo(
+      stats,
+      { "--line-progress": 0 },
+      { "--line-progress": 1, duration: 1.4, stagger: 0.15 },
+    )
+    .from(
+      $$(".stat-value, .stat dd"),
+      { y: 40, autoAlpha: 0, duration: 1.2, stagger: 0.08 },
+      0.15,
+    )
+    .add(() => $$(".stat .count").forEach(countUp), 0.15);
 }
 
-/** Each role rises in; on roomy screens the next one stacks over it. */
-function experience(stack: boolean) {
-  const roles = $$(".role");
-  roles.forEach((role) => {
+/* ------------------------------------------------------------------ */
+/* Experience                                                          */
+/* ------------------------------------------------------------------ */
+
+function experience(wide: boolean) {
+  const items = $$(".exp-item");
+  const track = $(".exp-counter-track");
+  const index = $$(".exp-index li");
+
+  items.forEach((item, i) => {
+    gsap.fromTo(
+      $(".exp-line", item),
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: item,
+          start: "top 92%",
+          end: "top 45%",
+          scrub: true,
+        },
+      },
+    );
+    const company = $(".exp-company", item);
+    const chars = company
+      ? SplitText.create(company.querySelector("a") ?? company, {
+          type: "words,chars",
+        }).chars
+      : [];
     gsap
       .timeline({
         defaults: { ease: "expo.out" },
-        scrollTrigger: {
-          trigger: role,
-          start: "top 85%",
-          toggleActions: "play none none none",
-        },
+        scrollTrigger: onEnter(item, "top 78%"),
       })
-      .from(role, {
-        y: 140,
+      .from(chars, {
+        yPercent: 80,
         autoAlpha: 0,
-        rotationX: 14,
-        transformPerspective: 1400,
-        duration: 1.4,
+        rotationX: -80,
+        transformPerspective: 600,
+        duration: 1.2,
+        stagger: 0.022,
       })
       .from(
-        role.querySelector(".company-badge"),
-        { scale: 0, rotation: -120, duration: 1, ease: "back.out(2.2)" },
-        0.25,
+        $$(".exp-dates, .exp-role, .exp-arrow", item),
+        { y: 24, autoAlpha: 0, duration: 1, stagger: 0.08 },
+        0.2,
       )
       .from(
-        $$(".role-company, .role-dates, .role-kind, .role-title", role),
-        { x: -40, autoAlpha: 0, duration: 1, stagger: 0.07 },
+        $$(".exp-points li", item),
+        { y: 30, autoAlpha: 0, duration: 1, stagger: 0.07 },
         0.3,
       )
       .from(
-        $$("li", role),
-        { x: 60, autoAlpha: 0, duration: 1, stagger: 0.09 },
-        0.45,
-      )
-      .from(
-        $$(".chip", role),
+        $$(".chip", item),
         {
-          scale: 0.4,
+          scale: 0.6,
           autoAlpha: 0,
           duration: 0.6,
-          stagger: 0.035,
+          stagger: 0.03,
           ease: "back.out(2.5)",
         },
-        0.7,
-      )
-      .add(() => $$(".count", role).forEach(countUp), 0.6);
-  });
-  if (!stack) return;
-  roles.slice(0, -1).forEach((role, i) => {
-    gsap.to(role, {
-      scale: 0.93,
-      "--shade": 0.06,
-      ease: "none",
-      scrollTrigger: {
-        trigger: roles[i + 1],
-        start: "top bottom",
-        end: `top ${96 + (i + 1) * 20}px`,
-        scrub: true,
+        0.55,
+      );
+
+    // The counter and index follow the role in the middle of the screen.
+    ScrollTrigger.create({
+      trigger: item,
+      start: "top 55%",
+      end: "bottom 55%",
+      onToggle: (self) => {
+        if (!self.isActive) return;
+        rollTo(track, i);
+        index.forEach((li, j) => li.classList.toggle("is-active", i === j));
       },
     });
   });
+  index[0]?.classList.add("is-active");
+
+  if (wide) {
+    const aside = $(".exp-aside");
+    if (aside)
+      ScrollTrigger.create({
+        trigger: ".exp-list",
+        start: "top 110px",
+        end: () => `bottom ${110 + aside.offsetHeight}px`,
+        pin: aside,
+        pinSpacing: false,
+      });
+  }
+  gsap.from(".exp-aside > *", {
+    y: 40,
+    autoAlpha: 0,
+    duration: 1.2,
+    stagger: 0.1,
+    ease: "expo.out",
+    scrollTrigger: onEnter(".exp-layout"),
+  });
 }
 
-/** Starts a cover's entrance once, and keeps its idle loop to when it's seen. */
+/* ------------------------------------------------------------------ */
+/* Projects                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Starts a cover's entrance once, and runs its idle loop only while seen. */
 function controlScene(visual: HTMLElement) {
   const make = scenes[visual.dataset.scene ?? ""];
   if (!make) return;
@@ -327,331 +440,377 @@ function controlScene(visual: HTMLElement) {
   };
 }
 
-/** Rows reveal as they arrive and lean with scroll speed. */
-function projectRows(): Cleanup {
-  $$(".project-row").forEach((row) => {
-    const timeline = gsap.timeline({
-      defaults: { ease: "expo.out" },
-      scrollTrigger: {
-        trigger: row,
-        start: "top 85%",
-        toggleActions: "play none none none",
-      },
+function cardText(card: HTMLElement) {
+  const title = $(".project-title a", card);
+  const tl = gsap.timeline({ defaults: { ease: "expo.out" }, paused: true });
+  if (title) {
+    const split = SplitText.create(title, { type: "chars" });
+    tl.from(split.chars, {
+      yPercent: 100,
+      autoAlpha: 0,
+      duration: 1,
+      stagger: 0.025,
     });
-    const title = row.querySelector("h3 a");
-    if (title) {
-      const split = SplitText.create(title, { type: "chars", mask: "chars" });
-      timeline.from(split.chars, {
-        yPercent: 110,
-        duration: 1.1,
-        stagger: 0.025,
-      });
-    }
-    timeline
-      .from(
-        $$(".project-num, .project-main p, .project-side > *", row),
-        { y: 30, autoAlpha: 0, duration: 1, stagger: 0.08 },
-        0.1,
-      )
-      .from(
-        $$(".chip", row),
-        {
-          y: 16,
-          autoAlpha: 0,
-          duration: 0.6,
-          stagger: 0.025,
-          ease: "back.out(2)",
-        },
-        0.35,
-      );
-  });
-  const lean = gsap.quickTo(".project-main", "skewY", {
-    duration: 0.5,
-    ease: "power3.out",
-  });
-  ScrollTrigger.create({
-    trigger: ".project-list",
-    start: "top bottom",
-    end: "bottom top",
-    onUpdate: (self) =>
-      lean(gsap.utils.clamp(-3, 3, self.getVelocity() / -400)),
-    onToggle: () => lean(0),
-  });
-  const settle = () => lean(0);
-  ScrollTrigger.addEventListener("scrollEnd", settle);
-  return () => ScrollTrigger.removeEventListener("scrollEnd", settle);
+  }
+  return tl
+    .from(
+      $$(".project-meta, .project-desc, .project-links", card),
+      { y: 24, autoAlpha: 0, duration: 1, stagger: 0.08 },
+      0.1,
+    )
+    .from(
+      $$(".chip", card),
+      { y: 12, autoAlpha: 0, duration: 0.6, stagger: 0.03 },
+      0.3,
+    );
 }
 
-/** Touch / small screens: each row's cover plays inline as it appears. */
-function inlineCovers() {
-  $$(".project-row-cover [data-scene]").forEach((visual) => {
-    const scene = controlScene(visual);
-    if (!scene) return;
-    gsap.from(visual.parentElement, {
-      clipPath: "inset(18% 10% 18% 10% round 18px)",
-      ease: "none",
-      scrollTrigger: {
-        trigger: visual,
-        start: "top bottom",
-        end: "top 55%",
-        scrub: true,
-      },
-    });
-    ScrollTrigger.create({
-      trigger: visual,
-      start: "top 75%",
-      end: "bottom top",
-      onEnter: scene.play,
-      onEnterBack: scene.play,
-      onLeave: scene.pause,
-      onLeaveBack: scene.pause,
-    });
-  });
-}
+/** Desktop: the section pins and the cards slide past horizontally. */
+function projectsPinned() {
+  const section = $(".projects");
+  const track = $(".projects-track");
+  if (!section || !track) return;
+  const cards = $$(".project-card", track);
+  const countTrack = $(".projects-count-track");
+  const distance = () => track.scrollWidth - window.innerWidth;
+  let current = 0;
 
-/** Desktop: the hovered project's cover follows the cursor. */
-function cursorPreview(): Cleanup | undefined {
-  const list = document.querySelector<HTMLElement>(".project-list");
-  const preview = document.querySelector<HTMLElement>(".project-preview");
-  if (!list || !preview) return;
-  const items = $$(".preview-item", preview);
-  const sceneFor = items.map((item) => {
-    const visual = item.querySelector<HTMLElement>("[data-scene]");
-    return visual ? controlScene(visual) : undefined;
-  });
-  const moveX = gsap.quickTo(preview, "x", {
-    duration: 0.7,
-    ease: "power3.out",
-  });
-  const moveY = gsap.quickTo(preview, "y", {
-    duration: 0.7,
-    ease: "power3.out",
-  });
-  const tilt = gsap.quickTo(preview, "rotation", {
+  const skew = gsap.quickTo(cards, "skewX", {
     duration: 0.6,
     ease: "power3.out",
   });
-  gsap.set(preview, { scale: 0.6 });
-  let current = -1;
-  let lastX = 0;
-  // Sit in the open space right of the descriptions, drifting a little
-  // with the cursor; the vertical position follows it fully.
-  const anchorX = (clientX: number) => {
-    const box = list.getBoundingClientRect();
-    const home = box.left + box.width * 0.7;
-    return home + (clientX - home) * 0.12;
-  };
-
-  const show = (index: number) => {
-    if (index === current) return;
-    const previous = current;
-    current = index;
-    sceneFor[previous]?.pause();
-    if (previous >= 0)
-      gsap.to(items[previous], {
-        yPercent: index > previous ? -30 : 30,
-        autoAlpha: 0,
-        duration: 0.5,
-        ease: "power3.inOut",
-      });
-    gsap.fromTo(
-      items[index],
-      {
-        autoAlpha: 1,
-        yPercent: 0,
-        clipPath:
-          index > previous ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)",
-      },
-      {
-        clipPath: "inset(0% 0% 0% 0%)",
-        duration: 0.6,
-        ease: "power3.inOut",
-      },
-    );
-    sceneFor[index]?.play();
-  };
-
-  const rowOffs = $$(".project-row", list).map((row) =>
-    listen(row, "pointerenter", () => show(Number(row.dataset.index))),
-  );
-  const offs = [
-    ...rowOffs,
-    listen(list, "pointerenter", (event) => {
-      gsap.set(preview, {
-        x: anchorX(event.clientX),
-        y: event.clientY,
-      });
-      lastX = event.clientX;
-      gsap.to(preview, {
-        autoAlpha: 1,
-        scale: 1,
-        duration: 0.6,
-        ease: "back.out(1.6)",
-      });
-    }),
-    listen(list, "pointermove", (event) => {
-      moveX(anchorX(event.clientX));
-      moveY(event.clientY);
-      tilt(gsap.utils.clamp(-14, 14, (event.clientX - lastX) * 0.6));
-      lastX = event.clientX;
-    }),
-    listen(list, "pointerleave", () => {
-      tilt(0);
-      sceneFor[current]?.pause();
-      if (current >= 0) gsap.set(items[current], { autoAlpha: 0 });
-      current = -1;
-      gsap.to(preview, {
-        autoAlpha: 0,
-        scale: 0.6,
-        duration: 0.4,
-        ease: "power3.in",
-      });
-    }),
-  ];
-  return () => offs.forEach((off) => off());
-}
-
-/** The contact panel opens out to full width as it scrolls into view. */
-function contact() {
-  const panel = document.querySelector<HTMLElement>(".contact-panel");
-  if (!panel) return;
-  gsap.fromTo(
-    panel,
-    { clipPath: "inset(8% 12% 8% 12% round 48px)" },
-    {
-      clipPath: "inset(0% 0% 0% 0% round 28px)",
-      ease: "none",
-      scrollTrigger: {
-        trigger: panel,
-        start: "top bottom",
-        end: "top 35%",
-        scrub: 0.6,
-      },
-    },
-  );
-  const timeline = gsap.timeline({
-    defaults: { ease: "expo.out" },
+  const slide = gsap.to(track, {
+    x: () => -distance(),
+    ease: "none",
     scrollTrigger: {
-      trigger: panel,
-      start: "top 60%",
-      toggleActions: "play none none none",
+      trigger: section,
+      start: "top top",
+      end: () => `+=${distance()}`,
+      pin: true,
+      scrub: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        gsap.set(".projects-bar i", { scaleX: self.progress });
+        const next = Math.round(self.progress * (cards.length - 1));
+        if (next !== current) {
+          current = next;
+          rollTo(countTrack, next);
+        }
+        skew(gsap.utils.clamp(-5, 5, self.getVelocity() / -350));
+      },
+      onToggle: () => skew(0),
     },
   });
-  riseWords(panel.querySelector("h2"), timeline);
-  timeline
-    .from(
-      $$(".eyebrow, .lead, .email-row, .contact-links a", panel),
-      { y: 30, autoAlpha: 0, duration: 1, stagger: 0.08 },
-      0.15,
-    )
-    .from(
-      panel.querySelector(".contact-form"),
+  const settle = () => skew(0);
+  ScrollTrigger.addEventListener("scrollEnd", settle);
+
+  // Whatever is already on screen plays in as the section arrives.
+  const onScreen = (card: HTMLElement) =>
+    card.offsetLeft < window.innerWidth * 0.95;
+  gsap.from(".projects-progress", {
+    autoAlpha: 0,
+    y: 20,
+    duration: 1,
+    ease: "expo.out",
+    scrollTrigger: onEnter(section, "top 70%"),
+  });
+
+  cards.forEach((card) => {
+    const cover = $(".project-cover", card);
+    const inner = $(".project-cover-inner", card);
+    const visual = $("[data-scene]", card);
+    const scene = visual ? controlScene(visual) : undefined;
+    const text = cardText(card);
+
+    if (onScreen(card)) {
+      gsap
+        .timeline({ scrollTrigger: onEnter(section, "top 60%") })
+        .fromTo(
+          cover,
+          { clipPath: "inset(100% 0% 0% 0%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: 1.3,
+            ease: "expo.inOut",
+            delay: card.offsetLeft / 2500,
+            onComplete: () => scene?.play(),
+          },
+        )
+        .add(() => {
+          text.play();
+        }, "-=0.6");
+    } else {
+      // Later cards open up as they slide in from the right.
+      gsap.fromTo(
+        cover,
+        { clipPath: "inset(10% 0% 10% 30% round 6px)" },
+        {
+          clipPath: "inset(0% 0% 0% 0% round 6px)",
+          ease: "none",
+          scrollTrigger: {
+            containerAnimation: slide,
+            trigger: card,
+            start: "left right",
+            end: "left 55%",
+            scrub: true,
+          },
+        },
+      );
+      ScrollTrigger.create({
+        containerAnimation: slide,
+        trigger: card,
+        start: "left 80%",
+        onEnter: () => text.play(),
+      });
+    }
+    // The illustration drifts inside its frame, and only animates when seen.
+    gsap.fromTo(
+      inner,
+      { xPercent: 6 },
       {
-        x: 80,
-        autoAlpha: 0,
-        rotationY: -12,
-        transformPerspective: 1200,
-        duration: 1.4,
+        xPercent: -6,
+        ease: "none",
+        scrollTrigger: {
+          containerAnimation: slide,
+          trigger: card,
+          start: "left right",
+          end: "right left",
+          scrub: true,
+        },
       },
-      0.2,
+    );
+    if (scene && !onScreen(card))
+      ScrollTrigger.create({
+        containerAnimation: slide,
+        trigger: card,
+        start: "left 75%",
+        end: "right 0%",
+        onToggle: (self) => (self.isActive ? scene.play() : scene.pause()),
+      });
+  });
+
+  gsap.from(".project-more", {
+    scale: 0.8,
+    rotation: 4,
+    autoAlpha: 0,
+    ease: "none",
+    scrollTrigger: {
+      containerAnimation: slide,
+      trigger: ".project-more",
+      start: "left right",
+      end: "left 60%",
+      scrub: true,
+    },
+  });
+  return () => ScrollTrigger.removeEventListener("scrollEnd", settle);
+}
+
+/** Small screens: cards stack, each wiping in as it arrives. */
+function projectsStacked() {
+  $$(".project-card").forEach((card) => {
+    const cover = $(".project-cover", card);
+    const visual = $("[data-scene]", card);
+    const scene = visual ? controlScene(visual) : undefined;
+    const text = cardText(card);
+    gsap.fromTo(
+      cover,
+      { clipPath: "inset(15% 8% 15% 8% round 24px)" },
+      {
+        clipPath: "inset(0% 0% 0% 0% round 6px)",
+        ease: "none",
+        scrollTrigger: {
+          trigger: card,
+          start: "top bottom",
+          end: "top 45%",
+          scrub: true,
+        },
+      },
+    );
+    ScrollTrigger.create({
+      trigger: card,
+      start: "top 70%",
+      end: "bottom top",
+      onEnter: () => {
+        text.play();
+        scene?.play();
+      },
+      onEnterBack: () => scene?.play(),
+      onLeave: () => scene?.pause(),
+      onLeaveBack: () => scene?.pause(),
+    });
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact and footer                                                  */
+/* ------------------------------------------------------------------ */
+
+function contact() {
+  const section = $(".contact");
+  if (!section) return;
+  // The dark panel opens out to full width as it rises in.
+  gsap.fromTo(
+    section,
+    { clipPath: "inset(0% 5% 0% 5% round 120px 120px 0px 0px)" },
+    {
+      clipPath: "inset(0% 0% 0% 0% round 56px 56px 0px 0px)",
+      ease: "none",
+      scrollTrigger: {
+        trigger: section,
+        start: "top bottom",
+        end: "top 30%",
+        scrub: true,
+      },
+    },
+  );
+
+  // An endless marquee that speeds up and reverses with your scrolling.
+  const marquee = gsap.to(".marquee-track", {
+    xPercent: -50,
+    duration: 22,
+    repeat: -1,
+    ease: "none",
+  });
+  ScrollTrigger.create({
+    trigger: section,
+    start: "top bottom",
+    end: "bottom top",
+    onUpdate: (self) => {
+      const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 250, 6);
+      gsap
+        .timeline()
+        .to(marquee, { timeScale: boost * self.direction, duration: 0.2 })
+        .to(marquee, { timeScale: self.direction, duration: 1, ease: "power2.out" });
+    },
+  });
+  gsap.to(".marquee-star", {
+    rotation: 360,
+    duration: 6,
+    repeat: -1,
+    ease: "none",
+  });
+  gsap.from(".marquee-item", {
+    yPercent: 100,
+    duration: 1.4,
+    ease: "expo.out",
+    scrollTrigger: onEnter(section, "top 75%"),
+  });
+
+  gsap
+    .timeline({
+      defaults: { ease: "expo.out" },
+      scrollTrigger: onEnter(".contact-grid", "top 75%"),
+    })
+    .from(".email-row", { y: 30, autoAlpha: 0, duration: 1.1 }, 0.3)
+    .from(
+      ".contact-socials li",
+      { y: 24, autoAlpha: 0, duration: 1, stagger: 0.08 },
+      0.4,
     )
     .from(
-      $$(".contact-form label, .contact-form .button", panel),
-      { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.08 },
-      0.45,
+      ".contact-form > *",
+      { y: 40, autoAlpha: 0, duration: 1.1, stagger: 0.1 },
+      0.2,
     );
 }
 
 /** The giant name rises into the bottom of the page as you arrive. */
 function footer() {
-  gsap.from($$(".footer-top > *, .footer-bottom"), {
-    y: 40,
-    autoAlpha: 0,
-    duration: 1,
-    stagger: 0.1,
-    ease: "expo.out",
-    scrollTrigger: {
-      trigger: ".footer",
-      start: "top 92%",
-      toggleActions: "play none none none",
-    },
-  });
-  const mark = document.querySelector(".footer-mark");
-  if (!mark) return;
-  const split = SplitText.create(mark, { type: "chars" });
-  gsap.from(split.chars, {
+  const marks = $$(".footer-mark span");
+  const chars = marks.flatMap(
+    (mark) => SplitText.create(mark, { type: "chars" }).chars,
+  );
+  gsap.from(chars, {
     yPercent: 100,
-    rotation: (i) => (i % 2 ? 8 : -8),
+    rotation: (i) => (i % 2 ? 10 : -10),
     ease: "none",
-    stagger: 0.06,
+    stagger: 0.05,
     scrollTrigger: {
       trigger: ".footer",
-      start: "top 75%",
+      start: "top bottom",
       end: "bottom bottom",
-      scrub: 0.8,
+      scrub: 0.6,
     },
   });
 }
 
-function progress() {
-  gsap.to(".scroll-progress", {
-    scaleX: 1,
-    ease: "none",
-    scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+/** The nav tucks away while you read down and returns when you scroll up. */
+function navAutoHide() {
+  const hide = gsap.to(".nav", {
+    y: -90,
+    duration: 0.6,
+    ease: "power3.inOut",
+    paused: true,
+  });
+  ScrollTrigger.create({
+    start: 300,
+    end: "max",
+    onUpdate: (self) => (self.direction === 1 ? hide.play() : hide.reverse()),
+    onLeaveBack: () => hide.reverse(),
   });
 }
 
-/** Buttons lean toward the pointer and spring back when it leaves. */
-function magnetic(): Cleanup {
-  const offs = $$("[data-magnetic]").flatMap((element) => [
-    listen(element, "pointermove", (event) => {
-      const box = element.getBoundingClientRect();
-      gsap.to(element, {
-        x: (event.clientX - box.left - box.width / 2) * 0.35,
-        y: (event.clientY - box.top - box.height / 2) * 0.45,
-        duration: 0.4,
-        ease: "power3.out",
-        overwrite: "auto",
-      });
-    }),
-    listen(element, "pointerleave", () => {
-      gsap.to(element, {
-        x: 0,
-        y: 0,
-        duration: 1,
-        ease: "elastic.out(1, 0.35)",
-        overwrite: "auto",
-      });
-    }),
-  ]);
-  return () => offs.forEach((off) => off());
+/** In-page links glide there through ScrollSmoother. */
+function anchors(smoother: ScrollSmoother): Cleanup {
+  return listen(document, "click", (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>(
+      'a[href^="#"]',
+    );
+    const hash = link?.getAttribute("href");
+    if (!hash || hash === "#main") return;
+    const target = hash === "#top" ? 0 : document.querySelector(hash);
+    if (target === null) return;
+    event.preventDefault();
+    smoother.scrollTo(target, true, "top top");
+  });
 }
 
 export default function Motion() {
   useLayoutEffect(() => {
+    const root = document.documentElement;
     const mm = gsap.matchMedia();
     mm.add(
       {
         motion: "(prefers-reduced-motion: no-preference)",
         fine: "(hover: hover) and (pointer: fine)",
-        preview: "(hover: hover) and (pointer: fine) and (min-width: 960px)",
-        stack: "(min-width: 960px) and (min-height: 700px)",
+        wide: "(min-width: 960px) and (min-height: 620px)",
       },
       (context) => {
-        const { motion, fine, preview, stack } = context.conditions ?? {};
-        if (!motion) return;
-        const chars = intro();
-        progress();
+        const { motion, fine, wide } = context.conditions ?? {};
+        if (!motion) {
+          root.classList.remove("js-motion");
+          return;
+        }
+        root.classList.add("has-smoother");
+        root.classList.toggle("has-pin", Boolean(wide));
+        const smoother = ScrollSmoother.create({
+          wrapper: "#smooth-wrapper",
+          content: "#smooth-content",
+          smooth: 1.1,
+          effects: true,
+        });
+
+        const chars = intro(smoother);
+        heroScroll(chars);
+        titles();
         about();
-        headers();
-        experience(Boolean(stack));
+        experience(Boolean(wide));
+        const cleanups: (Cleanup | undefined)[] = [anchors(smoother)];
+        if (wide) cleanups.push(projectsPinned());
+        else projectsStacked();
         contact();
         footer();
-        const cleanups: (Cleanup | undefined)[] = [projectRows()];
-        if (preview) cleanups.push(cursorPreview());
-        else inlineCovers();
-        if (fine) cleanups.push(proximity(chars), magnetic());
-        return () => cleanups.forEach((cleanup) => cleanup?.());
+        navAutoHide();
+        if (fine) cleanups.push(cursor(), heroPointer(chars), magnetic());
+
+        // Web fonts change line lengths: measure again once they're in.
+        document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+        return () => {
+          cleanups.forEach((cleanup) => cleanup?.());
+          smoother.kill();
+          root.classList.remove("has-smoother", "has-pin");
+        };
       },
     );
     return () => mm.revert();

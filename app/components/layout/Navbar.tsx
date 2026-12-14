@@ -1,57 +1,65 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
-import LogoMark from "../LogoMark";
 import { gsap } from "../motion/gsap";
-
-const links = [
-  { href: "#about", name: "About" },
-  { href: "#experience", name: "Experience" },
-  { href: "#projects", name: "Projects" },
-  { href: "#contact", name: "Contact" },
-];
+import Roll from "../Roll";
+import { navLinks, RESUME, socials } from "@/content";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
-  const linksRef = useRef<HTMLDivElement>(null);
-  const indicator = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
 
-  // A pill glides to whichever section link is current.
+  // Full-screen menu on small screens: the panel wipes down and links rise.
   useEffect(() => {
-    const target = linksRef.current?.querySelector<HTMLElement>(
-      `a[href="${active}"]`,
-    );
-    if (!indicator.current) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!target) {
-      gsap.to(indicator.current, { autoAlpha: 0, duration: 0.3 });
+    const panel = menu.current;
+    if (!panel) return;
+    if (first.current) {
+      first.current = false;
       return;
     }
-    gsap.to(indicator.current, {
-      x: target.offsetLeft,
-      width: target.offsetWidth,
-      autoAlpha: 1,
-      duration: reduce ? 0 : 0.55,
-      ease: "power3.out",
-    });
-  }, [active]);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const links = panel.querySelectorAll(".menu-link span, .menu-foot");
+    if (open) {
+      gsap
+        .timeline()
+        .set(panel, { display: "flex" })
+        .fromTo(
+          panel,
+          { clipPath: "inset(0% 0% 100% 0%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: reduce ? 0 : 0.8,
+            ease: "expo.inOut",
+          },
+        )
+        .fromTo(
+          links,
+          { yPercent: 110 },
+          {
+            yPercent: 0,
+            duration: reduce ? 0 : 0.9,
+            stagger: 0.06,
+            ease: "expo.out",
+          },
+          reduce ? 0 : 0.35,
+        );
+    } else {
+      gsap
+        .timeline()
+        .to(panel, {
+          clipPath: "inset(0% 0% 100% 0%)",
+          duration: reduce ? 0 : 0.6,
+          ease: "expo.inOut",
+        })
+        .set(panel, { display: "none" });
+    }
+  }, [open]);
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 8);
-      // The footer isn't a section: treat the end of the page as Contact.
-      const atEnd =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 4;
-      if (atEnd) setActive("#contact");
-    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onKey);
     // Highlight the link for the section in the middle of the screen.
     const observer = new IntersectionObserver(
@@ -59,79 +67,88 @@ export default function Navbar() {
         for (const entry of entries)
           if (entry.isIntersecting) setActive(`#${entry.target.id}`);
       },
-      { rootMargin: "-45% 0px -50% 0px" },
+      { rootMargin: "-50% 0px -50% 0px" },
     );
     document
       .querySelectorAll("main section[id]")
       .forEach((section) => observer.observe(section));
     return () => {
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onKey);
       observer.disconnect();
     };
   }, []);
 
   return (
-    <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-      <div className="scroll-progress" aria-hidden="true" />
-      <nav className="container nav-inner" aria-label="Main navigation">
-        <a className="brand" href="#top" aria-label="April Li, home">
-          <LogoMark />
-          April Li
+    <header className="site-header">
+      <nav className="nav" aria-label="Main navigation">
+        <a className="nav-brand" href="#top" aria-label="April Li, home">
+          <span className="nav-brand-mark">AL</span>
+          <Roll>April Li</Roll>
         </a>
-        <div className="nav-links" ref={linksRef}>
-          <span className="nav-indicator" ref={indicator} aria-hidden="true" />
-          {links.map((link) => (
+        <div className="nav-links">
+          {navLinks.map((link, i) => (
             <a
               href={link.href}
               key={link.href}
               aria-current={active === link.href ? "true" : undefined}
             >
-              {link.name}
+              <sup>0{i + 1}</sup>
+              <Roll>{link.name}</Roll>
             </a>
           ))}
         </div>
-        <div className="nav-actions">
-          <a
-            href="/April_Li_Resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="button button-secondary button-sm"
-          >
-            Résumé
-          </a>
-          <a
-            href="#contact"
-            className="button button-primary button-sm"
-            data-magnetic
-          >
-            Get in touch <ArrowRight size={15} className="nudge" />
-          </a>
-          <button
-            className="menu-toggle"
-            aria-label={open ? "Close navigation" : "Open navigation"}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-      </nav>
-      <div id="mobile-nav" className="mobile-nav" hidden={!open}>
-        {links.map((link) => (
-          <a key={link.href} href={link.href} onClick={() => setOpen(false)}>
-            {link.name}
-          </a>
-        ))}
         <a
-          href="/April_Li_Resume.pdf"
+          className="nav-cta"
+          href={RESUME}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => setOpen(false)}
         >
-          Résumé
+          <Roll>Résumé ↗</Roll>
         </a>
+        <button
+          className="menu-toggle"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Close" : "Menu"}
+        </button>
+      </nav>
+      <div
+        id="mobile-menu"
+        className="mobile-menu"
+        ref={menu}
+        aria-hidden={!open}
+      >
+        <div className="menu-links">
+          {navLinks.map((link, i) => (
+            <a
+              className="menu-link"
+              key={link.href}
+              href={link.href}
+              tabIndex={open ? 0 : -1}
+              onClick={() => setOpen(false)}
+            >
+              <span>
+                <sup>0{i + 1}</sup>
+                {link.name}
+              </span>
+            </a>
+          ))}
+        </div>
+        <div className="menu-foot">
+          {socials.map((social) => (
+            <a
+              key={social.name}
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={open ? 0 : -1}
+            >
+              {social.name} ↗
+            </a>
+          ))}
+        </div>
       </div>
     </header>
   );

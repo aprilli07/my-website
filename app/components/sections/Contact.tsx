@@ -1,15 +1,10 @@
 "use client";
 import { useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  LoaderCircle,
-  Mail,
-} from "lucide-react";
+import { ArrowRight, Check, Copy, LoaderCircle } from "lucide-react";
+import Roll from "../Roll";
+import { EMAIL, socials } from "@/content";
 
-const EMAIL = "07april.li@gmail.com";
+const MARQUEE = Array.from({ length: 4 });
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -48,111 +43,114 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="section">
-      <div className="container">
-        <div className="contact-panel">
-          <div>
-            <p className="eyebrow">Contact</p>
-            <h2>Let’s build something together.</h2>
-            <p className="lead">
-              Hiring, collaborating, or just have an interesting problem? My
-              inbox is open, and I usually reply within a day or two.
-            </p>
-            <div className="email-row">
-              <a className="email-link" href={`mailto:${EMAIL}`}>
-                <Mail size={18} />
-                <span>{EMAIL}</span>
-              </a>
-              <button
-                className="icon-button"
-                onClick={copyEmail}
-                aria-label={copied ? "Email copied" : "Copy email address"}
-              >
-                {copied ? <Check size={18} /> : <Copy size={18} />}
-              </button>
-            </div>
-            <span className="copy-status" role="status">
+    <section id="contact" className="contact">
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {MARQUEE.map((_, i) => (
+            <span className="marquee-item" key={i}>
+              Let’s work <em>together</em>
+              <span className="marquee-star">✦</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="container contact-grid">
+        <div className="contact-info">
+          <p className="label">
+            <span>(04)</span> Contact
+          </p>
+          <h2 className="contact-title">
+            Have a role, project or idea? <em>Let’s talk.</em>
+          </h2>
+          <div className="email-row">
+            <a className="email-link" href={`mailto:${EMAIL}`} data-cursor="Write">
+              {EMAIL}
+            </a>
+            <button
+              className="copy-button"
+              onClick={copyEmail}
+              aria-label={copied ? "Email copied" : "Copy email address"}
+            >
+              {copied ? <Check size={16} /> : <Copy size={16} />}
+            </button>
+            <span className="sr-only" role="status">
               {copied ? "Email copied to clipboard." : ""}
             </span>
-            <div className="contact-links">
-              <a
-                href="https://github.com/aprilli07"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub <ArrowUpRight size={15} />
-              </a>
-              <a
-                href="https://www.linkedin.com/in/07aprilli"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                LinkedIn <ArrowUpRight size={15} />
-              </a>
-              <a
-                href="/April_Li_Resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Résumé <ArrowUpRight size={15} />
-              </a>
-            </div>
           </div>
-          <form onSubmit={submit} className="contact-form">
-            <div className="form-pair">
-              <label>
-                Name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  placeholder="Ada Lovelace"
-                  required
-                  maxLength={100}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="ada@example.com"
-                  required
-                  maxLength={254}
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </label>
-            </div>
-            <label>
-              Message
-              <textarea
-                name="message"
-                placeholder="Tell me a little about it…"
-                required
-                rows={5}
-                maxLength={5000}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-              />
-            </label>
+          <ul className="contact-socials">
+            {socials.map((social) => (
+              <li key={social.name}>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Roll>{social.name}</Roll>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <form onSubmit={submit} className="contact-form">
+          <label className="field">
+            <span>Name</span>
+            <input
+              name="name"
+              autoComplete="name"
+              placeholder="Ada Lovelace"
+              required
+              maxLength={100}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>Email</span>
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="ada@example.com"
+              required
+              maxLength={254}
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>Message</span>
+            <textarea
+              name="message"
+              placeholder="Tell me a little about it…"
+              required
+              rows={4}
+              maxLength={5000}
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+            />
+          </label>
+          <div className="form-actions">
             <button
-              className="button button-light"
+              className="send-button"
               type="submit"
               data-magnetic
               disabled={status === "sending"}
             >
-              {status === "sending" ? (
-                <>
-                  Sending <LoaderCircle className="spin" size={17} />
-                </>
-              ) : (
-                <>
-                  Send message <ArrowRight size={17} className="nudge" />
-                </>
-              )}
+              <span className="send-fill" aria-hidden="true" />
+              <span className="send-label">
+                {status === "sending" ? (
+                  <>
+                    Sending <LoaderCircle className="spin" size={17} />
+                  </>
+                ) : (
+                  <>
+                    Send message <ArrowRight size={17} />
+                  </>
+                )}
+              </span>
             </button>
             <div aria-live="polite" className="form-status">
               {status === "sent" && (
@@ -167,8 +165,8 @@ export default function Contact() {
                 </span>
               )}
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
     </section>
   );

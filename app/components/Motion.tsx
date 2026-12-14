@@ -104,7 +104,16 @@ function intro(smoother: ScrollSmoother) {
   // Take over from the CSS that showed the preloader before hydration.
   gsap.set(preloader, { display: "flex" });
   root.classList.remove("js-motion");
+  // While the preloader covers the page, keep it parked at the very top:
+  // phones may restore an old scroll position (or jump to a #hash) once the
+  // page finishes loading, which would otherwise be revealed as section 2.
+  const toTop = () => {
+    smoother.scrollTop(0);
+    window.scrollTo(0, 0);
+  };
+  toTop();
   smoother.paused(true);
+  window.addEventListener("load", toTop, { once: true });
 
   const num = $(".preloader-num");
   const count = { value: 0 };
@@ -113,6 +122,7 @@ function intro(smoother: ScrollSmoother) {
     .timeline({
       defaults: { ease: "expo.out" },
       onComplete: () => {
+        window.removeEventListener("load", toTop);
         smoother.paused(false);
       },
     })
@@ -141,6 +151,7 @@ function intro(smoother: ScrollSmoother) {
       { autoAlpha: 0, duration: 0.4, ease: "power2.in" },
       1.75,
     )
+    .add(toTop, 1.8)
     .to(
       preloader,
       { clipPath: "inset(0% 0% 100% 0%)", duration: 1.1, ease: "expo.inOut" },
@@ -770,7 +781,7 @@ export default function Motion() {
     const root = document.documentElement;
     // Start every visit at the hero, not wherever the browser last was.
     ScrollTrigger.clearScrollMemory("manual");
-    if (!location.hash) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     const mm = gsap.matchMedia();
     mm.add(
       {

@@ -24,10 +24,10 @@ export const viewport: Viewport = {
 };
 
 // Runs before first paint: always start at the top (browsers otherwise
-// restore the old scroll position on reload), show the preloader and hide
+// restore the old scroll position or jump to a #section), show the preloader and hide
 // the hero until the intro animation takes over. Gives up after a moment so
 // content never stays hidden if scripts fail.
-const motionScript = `try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(!location.hash)scrollTo(0,0);var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){d.classList.remove("js-motion")},4000)}}catch(e){}`;
+const motionScript = `try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);scrollTo(0,0);var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){d.classList.remove("js-motion")},4000)}}catch(e){}`;
 
 export default function RootLayout({
   children,

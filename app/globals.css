@@ -1202,3 +1202,15 @@ html.has-pin .project-more {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Roomier tap targets for small text links on touch screens. */
+@media (pointer: coarse) {
+  .project-links a,
+  .footer-row a {
+    display: inline-block;
+    padding: 12px 0;
+  }
+  .project-links {
+    margin-top: 6px;
+  }
+}

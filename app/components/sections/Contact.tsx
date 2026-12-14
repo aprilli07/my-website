@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
-  ArrowUpRight,
   ArrowRight,
+  ArrowUpRight,
   Check,
-  LoaderCircle,
   Copy,
+  LoaderCircle,
+  Mail,
 } from "lucide-react";
-import { useMotion } from "../Motion";
-import { starBurst } from "../motion/burst";
+
+const EMAIL = "07april.li@gmail.com";
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -16,13 +17,7 @@ export default function Contact() {
     "idle",
   );
   const [copied, setCopied] = useState(false);
-  const { paused } = useMotion();
-  const sendButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (status !== "sent" || paused || !sendButton.current) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    starBurst(sendButton.current);
-  }, [status, paused]);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (status === "sending") return;
@@ -41,167 +36,138 @@ export default function Contact() {
       setStatus("error");
     }
   }
+
   async function copyEmail() {
     try {
-      await navigator.clipboard.writeText("07april.li@gmail.com");
+      await navigator.clipboard.writeText(EMAIL);
       setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
     }
   }
+
   return (
-    <section id="contact" className="contact light-section">
-      <svg
-        className="edge"
-        viewBox="0 0 100 10"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path d="M0 0H100V0Q50 0 0 0Z" />
-      </svg>
-      <div className="section-top" data-reveal>
-        <span className="eyebrow">03 / WHAT’S NEXT?</span>
-        <span className="eyebrow">
-          <span className="status-dot" /> LET’S MAKE SOMETHING GOOD.
-        </span>
-      </div>
-      <div className="contact-heading" data-reveal>
-        <h2>
-          Great things start
-          <br />
-          with a <span className="serif">hello.</span>
-          <span className="contact-star" aria-hidden="true">
-            ✳
-          </span>
-        </h2>
-      </div>
-      <div className="contact-grid">
-        <div className="contact-info" data-reveal>
-          <p>
-            Have an interesting problem, a new opportunity,
-            <br />
-            or just a good story? I’d love to hear it.
-          </p>
-          <div className="email-row">
-            <a href="mailto:07april.li@gmail.com">
-              <span className="email-text">07april.li@gmail.com</span>
-              <ArrowUpRight size={24} />
-            </a>
-            <button
-              onClick={copyEmail}
-              aria-label={copied ? "Email copied" : "Copy email address"}
-            >
-              {copied ? <Check size={17} /> : <Copy size={17} />}
-            </button>
-          </div>
-          <span className="copy-status" role="status">
-            {copied ? "Email copied to clipboard." : ""}
-          </span>
-          <div className="social-links">
-            <a
-              href="https://github.com/aprilli07"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-magnetic
-            >
-              GitHub <ArrowUpRight size={17} />
-            </a>
-            <a
-              href="https://www.linkedin.com/in/07aprilli"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-magnetic
-            >
-              LinkedIn <ArrowUpRight size={17} />
-            </a>
-            <a
-              href="/April_Li_Resume.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-magnetic
-            >
-              Résumé <ArrowUpRight size={17} />
-            </a>
-          </div>
-          <div className="contact-note">
-            <span>
-              BASED IN CANADA/US.
-              <br />
-              THINKING BEYOND BORDERS.
+    <section id="contact" className="section">
+      <div className="container">
+        <div className="contact-panel" data-reveal>
+          <div>
+            <p className="eyebrow">Contact</p>
+            <h2>Let’s build something together.</h2>
+            <p className="lead">
+              Hiring, collaborating, or just have an interesting problem? My
+              inbox is open, and I usually reply within a day or two.
+            </p>
+            <div className="email-row">
+              <a className="email-link" href={`mailto:${EMAIL}`}>
+                <Mail size={18} />
+                <span>{EMAIL}</span>
+              </a>
+              <button
+                className="icon-button"
+                onClick={copyEmail}
+                aria-label={copied ? "Email copied" : "Copy email address"}
+              >
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+              </button>
+            </div>
+            <span className="copy-status" role="status">
+              {copied ? "Email copied to clipboard." : ""}
             </span>
-            <span>↗</span>
+            <div className="contact-links">
+              <a
+                href="https://github.com/aprilli07"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub <ArrowUpRight size={15} />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/07aprilli"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn <ArrowUpRight size={15} />
+              </a>
+              <a
+                href="/April_Li_Resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Résumé <ArrowUpRight size={15} />
+              </a>
+            </div>
           </div>
+          <form onSubmit={submit} className="contact-form">
+            <div className="form-pair">
+              <label>
+                Name
+                <input
+                  name="name"
+                  autoComplete="name"
+                  placeholder="Ada Lovelace"
+                  required
+                  maxLength={100}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </label>
+              <label>
+                Email
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="ada@example.com"
+                  required
+                  maxLength={254}
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </label>
+            </div>
+            <label>
+              Message
+              <textarea
+                name="message"
+                placeholder="Tell me a little about it…"
+                required
+                rows={5}
+                maxLength={5000}
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+              />
+            </label>
+            <button
+              className="button button-light"
+              type="submit"
+              disabled={status === "sending"}
+            >
+              {status === "sending" ? (
+                <>
+                  Sending <LoaderCircle className="spin" size={17} />
+                </>
+              ) : (
+                <>
+                  Send message <ArrowRight size={17} className="nudge" />
+                </>
+              )}
+            </button>
+            <div aria-live="polite" className="form-status">
+              {status === "sent" && (
+                <span className="success-message">
+                  Message sent. Thanks for reaching out!
+                </span>
+              )}
+              {status === "error" && (
+                <span className="error-message">
+                  Couldn’t send your message. Please try again or{" "}
+                  <a href={`mailto:${EMAIL}`}>email me directly</a>.
+                </span>
+              )}
+            </div>
+          </form>
         </div>
-        <form onSubmit={submit} className="contact-form" data-reveal>
-          <div className="form-pair">
-            <label>
-              Your name
-              <input
-                name="name"
-                autoComplete="name"
-                placeholder="Ada Lovelace"
-                required
-                maxLength={100}
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-            </label>
-            <label>
-              Your email
-              <input
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="ada@example.com"
-                required
-                maxLength={254}
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </label>
-          </div>
-          <label>
-            What’s on your mind?
-            <textarea
-              name="message"
-              placeholder="Tell me a little about it…"
-              required
-              rows={4}
-              maxLength={5000}
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-            />
-          </label>
-          <button
-            ref={sendButton}
-            className="dark-button"
-            type="submit"
-            disabled={status === "sending"}
-          >
-            {status === "sending" ? (
-              <>
-                Sending <LoaderCircle className="sending-icon" size={18} />
-              </>
-            ) : (
-              <>
-                Send a little hello <ArrowRight size={18} />
-              </>
-            )}
-          </button>
-          <div aria-live="polite" className="form-status">
-            {status === "sent" && (
-              <span className="success-message">
-                Message sent. Thanks for saying hello!
-              </span>
-            )}
-            {status === "error" && (
-              <span className="error-message">
-                Couldn’t send your message. Please try again or{" "}
-                <a href="mailto:07april.li@gmail.com">email me directly</a>.
-              </span>
-            )}
-          </div>
-        </form>
       </div>
     </section>
   );

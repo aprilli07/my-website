@@ -1,160 +1,76 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 
-function OrbitalArt() {
-  return (
-    <div className="orbital-art" aria-hidden="true">
-      <svg viewBox="0 0 520 520" fill="none">
-        <defs>
-          <radialGradient id="orb-glow">
-            <stop stopColor="#82b7ff" stopOpacity=".16" />
-            <stop offset="1" stopColor="#82b7ff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="260" cy="260" r="250" fill="url(#orb-glow)" />
-        <circle
-          className="orbit-pulse"
-          cx="260"
-          cy="260"
-          r="217"
-          strokeWidth="1"
-        />
-        <g stroke="#627799" strokeWidth=".7">
-          <circle cx="260" cy="260" r="217" />
-          <circle cx="260" cy="260" r="170" strokeDasharray="2 7" />
-          <path d="M15 260h490M260 15v490" strokeDasharray="3 7" />
-        </g>
-        <g className="orbit-rotor" stroke="#82b7ff" strokeWidth="1.15">
-          {[0, 30, 60, 90, 120, 150].map((angle) => (
-            <ellipse
-              key={angle}
-              className="orbit-path"
-              cx="260"
-              cy="260"
-              rx="216"
-              ry="78"
-              transform={`rotate(${angle} 260 260)`}
-            />
-          ))}
-          <circle cx="260" cy="43" r="7" fill="#82b7ff" stroke="none" />
-          <circle cx="260" cy="477" r="5" fill="#82b7ff" stroke="none" />
-        </g>
-        <g className="asterisk-rotor" fill="#82b7ff">
-          {[0, 45, 90, 135].map((angle) => (
-            <rect
-              key={angle}
-              x="246"
-              y="166"
-              width="28"
-              height="188"
-              rx="2"
-              transform={`rotate(${angle} 260 260)`}
-            />
-          ))}
-        </g>
-        <circle cx="260" cy="260" r="22" fill="#141b2b" />
-        <path d="m253 260 5 5 10-11" stroke="#82b7ff" strokeWidth="2" />
-      </svg>
-      <span className="orbit-label orbit-label-top">IDEAS IN ORBIT</span>
-      <span className="orbit-label orbit-label-bottom">
-        AL / ALWAYS EXPLORING
-      </span>
-      <span className="orbit-coordinate">
-        43.4643° N<br />
-        80.5204° W
-      </span>
-    </div>
-  );
-}
+const companies = [
+  { name: "AuxioAI", short: "AX" },
+  { name: "Ontario Power Generation", short: "OP" },
+  { name: "Accelerate Alberta", short: "AA" },
+  { name: "University of Waterloo", short: "UW" },
+];
 
-function HeroIris() {
-  return (
-    <div className="iris" aria-hidden="true">
-      <svg className="iris-star" viewBox="-100 -100 200 200">
-        <circle r="40" />
-        {[0, 45, 90, 135].map((angle) => (
-          <rect
-            key={angle}
-            x="-14"
-            y="-94"
-            width="28"
-            height="188"
-            rx="2"
-            transform={`rotate(${angle})`}
-          />
-        ))}
-      </svg>
-      <p className="iris-statement">
-        <span>A little curiosity.</span>
-        <span className="serif">A lot of code.</span>
-      </p>
-    </div>
-  );
-}
+const stats = [
+  { value: "$6M/year", label: "Projected savings from ConstHub at OPG" },
+  { value: "99.9%", label: "Availability on Azure Kubernetes" },
+  { value: "100%", label: "LLM extraction accuracy across 150 fields" },
+  { value: "250K+", label: "Records turned into safety analytics" },
+];
 
 export default function Hero() {
   return (
-    <div className="hero-stage">
-      <section id="hero" className="hero">
-        <div className="hero-kicker">
-          <span className="eyebrow">
-            <span className="status-dot" />{" "}
-            <span className="scramble">OPEN TO NEW OPPORTUNITIES</span>
-          </span>
+    <section id="top" className="hero">
+      <div className="hero-bg" aria-hidden="true">
+        <div className="hero-grid" />
+        <div className="hero-glow" />
+        <div className="hero-glow two" />
+      </div>
+      <div className="container">
+        <a className="hero-pill" href="#contact" data-hero>
+          <span className="status-dot live" />
+          Open to new opportunities
+          <b>
+            Let’s talk <ArrowRight size={13} />
+          </b>
+        </a>
+        <h1 className="hero-title" data-hero>
+          Building reliable software and{" "}
+          <span className="gradient-text">practical AI.</span>
+        </h1>
+        <p className="hero-sub" data-hero>
+          I’m <strong>April Li</strong>, a Computer Science student at the
+          University of Waterloo. I ship production software, from cloud
+          platforms at Ontario Power Generation to LLM pipelines at AuxioAI.
+        </p>
+        <div className="hero-actions" data-hero>
+          <a className="button button-primary" href="#projects">
+            View my work <ArrowRight size={16} className="nudge" />
+          </a>
+          <a
+            className="button button-secondary"
+            href="/April_Li_Resume.pdf"
+            download
+          >
+            Download résumé <ArrowDown size={16} className="nudge-down" />
+          </a>
         </div>
-        <div className="hero-main">
-          <div className="hero-heading">
-            <p className="hero-intro">
-              Hi, I’m April. I build things that matter.
-            </p>
-            <h1 className="hero-word" aria-label="April Li">
-              {["A", "P", "R", "I", "L", "."].map((letter) => (
-                <span
-                  className={
-                    letter === "." ? "hero-letter hero-period" : "hero-letter"
-                  }
-                  key={letter}
-                >
-                  <span>{letter}</span>
-                </span>
-              ))}
-              <span className="sr-only"> Li</span>
-            </h1>
-            <div className="hero-role">
-              <span>SOFTWARE DEVELOPER</span>
-              <span className="small-star">✳</span>
-              <span>CS @ WATERLOO</span>
-            </div>
+        <div className="logo-cloud" data-hero>
+          <p>Experience at</p>
+          <div className="logo-row">
+            {companies.map((company) => (
+              <span key={company.name}>
+                <i aria-hidden="true">{company.short}</i>
+                {company.name}
+              </span>
+            ))}
           </div>
-          <OrbitalArt />
         </div>
-        <div className="hero-bottom">
-          <p>
-            Turning complex problems into
-            <br />
-            thoughtful, useful digital experiences.
-            <br />
-            <span>A little curiosity. A lot of code.</span>
-          </p>
-          <a className="round-cta" href="#projects" data-magnetic>
-            <ArrowUpRight size={30} />
-            <span>
-              EXPLORE
-              <br />
-              MY WORK
-            </span>
-          </a>
-          <a href="#experience" className="scroll-cue">
-            <span>SCROLL TO DISCOVER</span>
-            <ArrowDown size={19} />
-          </a>
+        <div className="stats" data-hero>
+          {stats.map((stat) => (
+            <div className="stat" key={stat.label}>
+              <strong className="count">{stat.value}</strong>
+              <span>{stat.label}</span>
+            </div>
+          ))}
         </div>
-        <div className="hero-baseline">
-          <span>PERSONAL PORTFOLIO</span>
-          <span>DESIGNED TO KEEP EVOLVING ↗</span>
-          <span>VOL. 2026</span>
-        </div>
-      </section>
-      <HeroIris />
-    </div>
+      </div>
+    </section>
   );
 }

@@ -1,18 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import "./visuals.css";
+
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "April Li — Software Developer",
-  description: "April Li is a Computer Science student and software developer at the University of Waterloo, building thoughtful and practical digital products.",
-  icons: {
-    icon:"/icon.png",
-  }
+  description:
+    "April Li is a Computer Science student at the University of Waterloo and a software developer building reliable products, cloud platforms and practical AI.",
 };
 
-// Runs before first paint so returning visitors skip the curtain, and so the
-// hero never flashes in its finished state before its intro takes over.
-const introScript = `try{var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-pending");if(sessionStorage.getItem("al-intro"))d.classList.add("intro-seen")}catch(e){}`;
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+};
+
+// Runs before first paint: hides the hero until its intro animation starts,
+// and gives up after a moment so content never stays hidden.
+const motionScript = `try{var d=document.documentElement;if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("js-motion");setTimeout(function(){d.classList.remove("js-motion")},3000)}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -20,12 +27,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased">
-        <script dangerouslySetInnerHTML={{ __html: introScript }} />
-        <noscript>
-          <style>{`.preloader{display:none}`}</style>
-        </noscript>
+    <html
+      lang="en"
+      className={`${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: motionScript }} />
         {children}
         <Analytics />
       </body>

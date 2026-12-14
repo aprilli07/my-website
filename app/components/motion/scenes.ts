@@ -1,13 +1,7 @@
-import { gsap, ScrollTrigger, SplitText } from "./gsap";
-import {
-  curvedEdge,
-  headingReveal,
-  onVelocity,
-  sectionTop,
-  type Stage,
-} from "./stage";
+import { gsap, SplitText } from "./gsap";
 
-type Scene = { enter: gsap.core.Timeline; loop: gsap.core.Timeline };
+// Entrance and idle loops for the illustrated project covers.
+export type Scene = { enter: gsap.core.Timeline; loop: gsap.core.Timeline };
 
 const $ = (scope: Element, selector: string) =>
   Array.from(scope.querySelectorAll<HTMLElement>(selector));
@@ -58,7 +52,7 @@ function graph(visual: HTMLElement): Scene {
     );
   // A spark keeps travelling the route, node to node.
   const spark = $(visual, ".graph-spark");
-  gsap.set(spark, { drawSVG: "0% 0%" });
+  gsap.set(spark, { drawSVG: "0% 0%", opacity: 1 });
   const loop = paused({ repeat: -1, repeatDelay: 0.6 });
   loop
     .fromTo(
@@ -293,7 +287,7 @@ function game(visual: HTMLElement): Scene {
   return { enter, loop };
 }
 
-const scenes: Record<string, (visual: HTMLElement) => Scene> = {
+export const scenes: Record<string, (visual: HTMLElement) => Scene> = {
   graph,
   earnings,
   city,
@@ -301,227 +295,3 @@ const scenes: Record<string, (visual: HTMLElement) => Scene> = {
   mail,
   game,
 };
-
-function cardText(card: HTMLElement) {
-  const heading = card.querySelector("h3");
-  const description = card.querySelector(".project-description");
-  const footer = card.querySelector(".project-footer");
-  const timeline = paused({ defaults: { ease: "expo.out" } });
-  if (heading) {
-    timeline.from(
-      SplitText.create(heading, { type: "chars", mask: "chars" }).chars,
-      { yPercent: 115, stagger: 0.03, duration: 0.9 },
-      0.1,
-    );
-  }
-  if (description) {
-    timeline.from(
-      SplitText.create(description, {
-        type: "words",
-        mask: "words",
-        wordsClass: "split-word",
-      }).words,
-      { yPercent: 115, stagger: 0.012, duration: 0.8 },
-      0.25,
-    );
-  }
-  timeline
-    .from(
-      card.querySelectorAll(".project-meta > *"),
-      { y: 12, autoAlpha: 0, stagger: 0.1, duration: 0.6 },
-      0.1,
-    )
-    .fromTo(footer, { "--rule": 0 }, { "--rule": 1, duration: 1 }, 0.3)
-    .from(
-      card.querySelectorAll(".project-tech span, .project-links a"),
-      { y: 14, autoAlpha: 0, stagger: 0.05, duration: 0.6 },
-      0.45,
-    );
-  return timeline;
-}
-
-function animateCard(card: HTMLElement, index: number, rail?: gsap.core.Tween) {
-  const visual = card.querySelector<HTMLElement>("[data-scene]");
-  const scene = visual ? scenes[visual.dataset.scene ?? ""]?.(visual) : null;
-  const text = cardText(card);
-  const cover = card.querySelector(".project-visual-link");
-
-  gsap.set(cover, { clipPath: "inset(100% 0% 0% 0%)" });
-  const play = () => {
-    gsap.to(cover, {
-      clipPath: "inset(0% 0% 0% 0%)",
-      duration: 1.1,
-      ease: "power4.inOut",
-      clearProps: "clipPath",
-    });
-    scene?.enter.play();
-    text.play();
-  };
-
-  // The first card is already on screen when the rail pins, so it keys off
-  // the section arriving rather than sideways travel.
-  const trigger: ScrollTrigger.Vars =
-    rail && index > 0
-      ? { trigger: card, containerAnimation: rail, start: "left 82%" }
-      : {
-          trigger: rail ? "#projects" : card,
-          start: rail ? "top 50%" : "top 80%",
-        };
-  ScrollTrigger.create({ ...trigger, once: true, onEnter: play });
-
-  if (scene) {
-    ScrollTrigger.create({
-      ...(rail
-        ? {
-            trigger: card,
-            containerAnimation: rail,
-            start: "left right",
-            end: "right left",
-          }
-        : { trigger: card, start: "top bottom", end: "bottom top" }),
-      onToggle: (self) => {
-        scene.loop.paused(!self.isActive);
-      },
-    });
-  }
-}
-
-/** Desktop: the whole section pins and the work slides past sideways. */
-function pinRail(stage: Stage) {
-  const section = stage.$("#projects");
-  const rail = stage.$(".projects-rail");
-  const count = stage.$(".rail-count b");
-  if (!section || !rail || !count) return undefined;
-
-  section.classList.add("is-rail");
-  stage.onCleanup(() => section.classList.remove("is-rail"));
-  gsap.set(".rail-hud", { autoAlpha: 1 });
-
-  const travel = () =>
-    rail.scrollWidth + rail.offsetLeft * 2 - section.clientWidth;
-  const total = stage.$$(".project-card").length;
-  let current = 1;
-
-  const tween = gsap.to(rail, {
-    x: () => -travel(),
-    ease: "none",
-    scrollTrigger: {
-      trigger: section,
-      start: "top top",
-      end: () => `+=${travel() * 1.15}`,
-      pin: true,
-      scrub: 0.8,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        gsap.set(".rail-bar i", { scaleX: self.progress });
-        const next = Math.min(
-          total,
-          Math.floor(self.progress * total) + 1,
-        );
-        if (next === current) return;
-        current = next;
-        gsap.to(count, {
-          duration: 0.4,
-          scrambleText: { text: String(next).padStart(2, "0"), chars: "0123456789", speed: 1 },
-        });
-      },
-    },
-  });
-
-  // Tabbing to a card off to the right scrolls the rail it sits on.
-  const reveal = (event: FocusEvent) => {
-    const scroller = tween.scrollTrigger;
-    const card = (event.target as Element).closest<HTMLElement>(
-      ".project-card",
-    );
-    if (!scroller || !card) return;
-    const bounds = card.getBoundingClientRect();
-    if (bounds.left >= 0 && bounds.right <= innerWidth) return;
-    const offset =
-      bounds.left - rail.getBoundingClientRect().left - rail.offsetLeft;
-    const progress = gsap.utils.clamp(0, 1, offset / travel());
-    scroller.scroll(
-      scroller.start + (scroller.end - scroller.start) * progress,
-    );
-  };
-  rail.addEventListener("focusin", reveal);
-  stage.onCleanup(() => rail.removeEventListener("focusin", reveal));
-
-  return tween;
-}
-
-function railDepth(stage: Stage, rail: gsap.core.Tween) {
-  stage.$$(".project-card").forEach((card) => {
-    gsap.fromTo(
-      card,
-      {
-        rotationY: -24,
-        scale: 0.9,
-        transformPerspective: 1400,
-        transformOrigin: "0% 50%",
-      },
-      {
-        rotationY: 0,
-        scale: 1,
-        ease: "none",
-        scrollTrigger: {
-          trigger: card,
-          containerAnimation: rail,
-          start: "left right",
-          end: "left 45%",
-          scrub: true,
-        },
-      },
-    );
-    gsap.fromTo(
-      card.querySelector(
-        ".graph-map, .earnings-decoration, .city-map, .nutrition-word, .mail-decoration, .guess-title",
-      ),
-      { xPercent: 9 },
-      {
-        xPercent: -9,
-        ease: "none",
-        scrollTrigger: {
-          trigger: card,
-          containerAnimation: rail,
-          start: "left right",
-          end: "right left",
-          scrub: true,
-        },
-      },
-    );
-  });
-
-  // Cards lean into fast scrolling and spring upright when it stops.
-  const lean = gsap.quickTo(".projects-grid", "skewX", {
-    duration: 0.6,
-    ease: "power3",
-  });
-  onVelocity((velocity) => {
-    lean(gsap.utils.clamp(-5, 5, velocity / -250));
-  });
-}
-
-export function setupProjects(stage: Stage) {
-  curvedEdge(stage, "#projects");
-  sectionTop(stage, "#projects");
-  const heading = stage.$("#projects .section-heading h2");
-  if (heading) headingReveal(heading);
-  gsap.from("#projects .text-link", {
-    x: -30,
-    autoAlpha: 0,
-    duration: 0.9,
-    ease: "expo.out",
-    scrollTrigger: {
-      trigger: "#projects .text-link",
-      start: "top 90%",
-      once: true,
-    },
-  });
-
-  const rail = stage.wide ? pinRail(stage) : undefined;
-  if (rail) railDepth(stage, rail);
-  stage.$$(".project-card").forEach((card, index) => {
-    animateCard(card, index, rail);
-  });
-}

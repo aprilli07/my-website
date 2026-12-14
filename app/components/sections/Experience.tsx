@@ -63,7 +63,7 @@ const METRIC =
 function withMetrics(line: string) {
   return line.split(METRIC).map((part, i) =>
     i % 2 ? (
-      <span className="metric" key={i}>
+      <span className="metric count" key={i}>
         {part}
       </span>
     ) : (
@@ -71,105 +71,81 @@ function withMetrics(line: string) {
     ),
   );
 }
+const badges: Record<string, { short: string; color: string }> = {
+  AuxioAI: { short: "AX", color: "#6d5dfc" },
+  "Ontario Power Generation": { short: "OP", color: "#0e7490" },
+  "Accelerate Alberta": { short: "AA", color: "#ea580c" },
+};
+const sentenceCase = (text: string) =>
+  text.charAt(0) + text.slice(1).toLowerCase();
+
 export default function Experience() {
   return (
-    <section id="experience" className="experience light-section">
-      <div className="section-top" data-reveal>
-        <span className="eyebrow">01 / THE JOURNEY</span>
-        <span className="eyebrow">REAL TEAMS. REAL IMPACT.</span>
-      </div>
-      <div className="section-heading" data-reveal>
-        <h2>
-          Good code.
-          <br />
-          <span className="serif">Real-world impact.</span>
-        </h2>
-        <p>
-          From energy infrastructure to AI automation,
-          <br />I build software that makes people’s
-          <br />
-          everyday work a little better.
-        </p>
-      </div>
-      <div className="experience-list">
-        <div className="experience-line" />
-        <span className="line-star" aria-hidden="true">
-          ✳
-        </span>
-        {experiences.map((exp, i) => (
-          <article className="experience-row" key={exp.company} data-reveal>
-            <div className="experience-date">
-              <span className="timeline-dot" />
-              <span>{exp.duration}</span>
-              <span className="experience-number">0{i + 1}</span>
-            </div>
-            <div className="experience-content">
-              <p className="eyebrow experience-kind">{exp.kind}</p>
-              <h3>
-                <span className="company">{exp.company}</span>
-                {exp.link && (
-                  <a
-                    href={exp.link}
-                    aria-label="Visit Accelerate Alberta"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ArrowUpRight size={24} />
-                  </a>
-                )}
-              </h3>
-              <p className="experience-role">{exp.title}</p>
-              <ul>
-                {exp.description.map((line) => (
-                  <li key={line}>{withMetrics(line)}</li>
-                ))}
-              </ul>
-              <div className="tags">
-                {exp.skills.map((skill) => (
-                  <span key={skill}>{skill}</span>
-                ))}
+    <section id="experience" className="section section-subtle">
+      <div className="container">
+        <div className="section-header" data-reveal>
+          <div>
+            <p className="eyebrow">Experience</p>
+            <h2>Where I’ve shipped</h2>
+            <p className="lead">
+              From energy infrastructure to AI automation, I build software
+              that makes people’s everyday work measurably better.
+            </p>
+          </div>
+        </div>
+        <div className="roles">
+          {experiences.map((exp) => (
+            <article className="role" key={exp.company} data-reveal>
+              <div className="role-side">
+                <span
+                  className="company-badge"
+                  style={{ background: badges[exp.company]?.color }}
+                  aria-hidden="true"
+                >
+                  {badges[exp.company]?.short}
+                </span>
+                <h3 className="role-company">
+                  {exp.company}
+                  {exp.link && (
+                    <a
+                      href={exp.link}
+                      aria-label={`Visit ${exp.company}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ArrowUpRight size={18} />
+                    </a>
+                  )}
+                </h3>
+                <span className="role-dates">{formatDates(exp.duration)}</span>
+                <span className="role-kind">{sentenceCase(exp.kind)}</span>
               </div>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="resume-strip" id="resume" data-reveal>
-        <div>
-          <span className="eyebrow">THE FULL STORY, ON PAPER.</span>
-          <h3>Like what you’re seeing?</h3>
+              <div>
+                <p className="role-title">{exp.title}</p>
+                <ul>
+                  {exp.description.map((line) => (
+                    <li key={line}>{withMetrics(line)}</li>
+                  ))}
+                </ul>
+                <div className="chips">
+                  {exp.skills.map((skill) => (
+                    <span className="chip" key={skill}>
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
-        <div className="resume-paper" aria-hidden="true">
-          <b>AL✳</b>
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <a
-          className="dark-button"
-          href="/April_Li_Resume.pdf"
-          download
-          data-magnetic
-        >
-          Download my résumé <ArrowDownIcon />
-        </a>
       </div>
     </section>
   );
 }
-function ArrowDownIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      aria-hidden="true"
-    >
-      <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-    </svg>
-  );
+
+// "OCT 2026 — DEC 2026" → "Oct 2026 – Dec 2026"
+function formatDates(range: string) {
+  return range
+    .replace(/[A-Z]{3,}/g, (month) => sentenceCase(month))
+    .replace(" — ", " – ");
 }

@@ -1,108 +1,131 @@
 "use client";
+import { useLayoutEffect } from "react";
+import { gsap, ScrollTrigger, SplitText } from "./motion/gsap";
+import { scenes } from "./motion/scenes";
 
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { gsap } from "./motion/gsap";
-import { createStage } from "./motion/stage";
-import { setupHero } from "./motion/hero";
-import { setupExperience } from "./motion/experience";
-import { setupProjects } from "./motion/projects";
-import { setupContact } from "./motion/contact";
-import {
-  setupChrome,
-  setupNav,
-  setupPointer,
-  setupSmooth,
-  setupTicker,
-} from "./motion/global";
+/** Counts a figure like "$6M/year", "99.9%" or "250K+" up from zero. */
+function countUp(element: HTMLElement) {
+  const text = element.textContent ?? "";
+  const [, prefix, digits, suffix] =
+    text.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/) ?? [];
+  if (!digits) return;
+  const decimals = digits.split(".")[1]?.length ?? 0;
+  const value = { current: 0 };
+  gsap.to(value, {
+    current: Number(digits),
+    duration: 1.4,
+    ease: "power3.out",
+    onUpdate: () => {
+      element.textContent = `${prefix}${value.current.toFixed(decimals)}${suffix}`;
+    },
+    // Always settle on the exact printed figure.
+    onComplete: () => {
+      element.textContent = text;
+    },
+  });
+}
 
-const MotionContext = createContext({ paused: false, toggle: () => {} });
-export const useMotion = () => useContext(MotionContext);
-
-export default function Motion({ children }: { children: React.ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
-  const introPlayed = useRef(false);
-  const [paused, setPaused] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const mm = gsap.matchMedia(element);
-    if (!paused) {
-      mm.add(
-        {
-          motion: "(prefers-reduced-motion: no-preference)",
-          wide: "(min-width: 900px) and (min-height: 620px)",
-          fine: "(pointer: fine)",
-        },
-        (media) => {
-          const { motion, wide, fine } = media.conditions ?? {};
-          if (!motion) return;
-          const stage = createStage(element, !!wide);
-          // Pins are declared in page order so later offsets add up.
-          setupSmooth(stage, !!fine);
-          setupChrome();
-          setupHero(stage, introPlayed.current);
-          setupTicker();
-          setupExperience(stage);
-          setupProjects(stage);
-          setupContact(stage);
-          setupNav(stage);
-          if (fine) setupPointer(stage);
-          // Breakpoint changes and un-pausing shouldn't replay the entrance.
-          gsap.delayedCall(3, () => {
-            introPlayed.current = true;
-          });
-          return () => stage.cleanup();
-        },
-      );
-    }
-    document.documentElement.classList.remove("intro-pending");
-    return () => mm.revert();
-  }, [paused]);
-
-  return (
-    <MotionContext.Provider
-      value={{ paused, toggle: () => setPaused((value) => !value) }}
-    >
-      <div
-        ref={root}
-        className={paused ? "site-shell motion-paused" : "site-shell"}
-      >
-        <div className="preloader" aria-hidden="true">
-          <div className="preloader-columns">
-            {Array.from({ length: 7 }, (_, index) => (
-              <span key={index} />
-            ))}
-          </div>
-          <svg className="preloader-star" viewBox="0 0 520 520">
-            {[0, 45, 90, 135].map((angle) => (
-              <rect
-                key={angle}
-                x="246"
-                y="166"
-                width="28"
-                height="188"
-                rx="2"
-                transform={`rotate(${angle} 260 260)`}
-              />
-            ))}
-          </svg>
-          <div className="preloader-meta">
-            <span>APRIL LI / PORTFOLIO</span>
-            <span className="preloader-count">000</span>
-          </div>
-        </div>
-        <div className="cursor" aria-hidden="true">
-          <span>VIEW</span>
-        </div>
-        {children}
-      </div>
-    </MotionContext.Provider>
+function intro() {
+  const items = gsap.utils.toArray<HTMLElement>("[data-hero]");
+  const title = document.querySelector<HTMLElement>(".hero-title");
+  const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
+  gsap.set(items, { autoAlpha: 1 });
+  document.documentElement.classList.remove("js-motion");
+  if (title) {
+    // Split by line so the gradient span stays whole.
+    const split = SplitText.create(title, { type: "lines", mask: "lines" });
+    timeline.from(split.lines, {
+      yPercent: 110,
+      duration: 1,
+      stagger: 0.1,
+      ease: "power4.out",
+    });
+  }
+  timeline.from(
+    items.filter((item) => item !== title),
+    { autoAlpha: 0, y: 18, duration: 0.8, stagger: 0.09 },
+    0.25,
   );
+  timeline.add(() => {
+    document
+      .querySelectorAll<HTMLElement>(".stats .count")
+      .forEach((stat) => countUp(stat));
+  }, 0.75);
+  gsap.to(".hero-glow", {
+    xPercent: (i) => (i ? -12 : 10),
+    yPercent: (i) => (i ? 10 : -6),
+    duration: 7,
+    ease: "sine.inOut",
+    repeat: -1,
+    yoyo: true,
+  });
+}
+
+function reveals() {
+  gsap.set("[data-reveal]", { autoAlpha: 0, y: 28 });
+  ScrollTrigger.batch("[data-reveal]", {
+    start: "top 88%",
+    once: true,
+    onEnter: (batch) =>
+      gsap.to(batch, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.8,
+        stagger: 0.08,
+        ease: "power3.out",
+        overwrite: true,
+      }),
+  });
+  gsap.utils.toArray<HTMLElement>(".role .count").forEach((metric) => {
+    ScrollTrigger.create({
+      trigger: metric,
+      start: "top 85%",
+      once: true,
+      onEnter: () => countUp(metric),
+    });
+  });
+}
+
+/** Each project cover plays its entrance once, then idles only on screen. */
+function covers() {
+  gsap.utils.toArray<HTMLElement>("[data-scene]").forEach((visual) => {
+    const make = scenes[visual.dataset.scene ?? ""];
+    if (!make) return;
+    const { enter, loop } = make(visual);
+    let visible = false;
+    enter.eventCallback("onComplete", () => {
+      if (visible) loop.play();
+    });
+    const show = () => {
+      visible = true;
+      if (enter.progress() < 1) enter.play();
+      else loop.play();
+    };
+    const hide = () => {
+      visible = false;
+      loop.pause();
+    };
+    ScrollTrigger.create({
+      trigger: visual,
+      start: "top 80%",
+      end: "bottom top",
+      onEnter: show,
+      onEnterBack: show,
+      onLeave: hide,
+      onLeaveBack: hide,
+    });
+  });
+}
+
+export default function Motion() {
+  useLayoutEffect(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      intro();
+      reveals();
+      covers();
+    });
+    return () => mm.revert();
+  }, []);
+  return null;
 }

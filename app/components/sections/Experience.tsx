@@ -83,7 +83,7 @@ export default function Experience() {
   return (
     <section id="experience" className="section section-subtle">
       <div className="container">
-        <div className="section-header" data-reveal>
+        <div className="section-header">
           <div>
             <p className="eyebrow">Experience</p>
             <h2>Where I’ve shipped</h2>
@@ -94,8 +94,11 @@ export default function Experience() {
           </div>
         </div>
         <div className="roles">
+          <div className="roles-line" aria-hidden="true">
+            <i />
+          </div>
           {experiences.map((exp) => (
-            <article className="role" key={exp.company} data-reveal>
+            <article className="role" key={exp.company}>
               <div className="role-side">
                 <span
                   className="company-badge"

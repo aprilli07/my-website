@@ -119,7 +119,7 @@ export default function Projects() {
   return (
     <section id="projects" className="section">
       <div className="container">
-        <div className="section-header" data-reveal>
+        <div className="section-header">
           <div>
             <p className="eyebrow">Projects</p>
             <h2>Selected work</h2>
@@ -139,7 +139,7 @@ export default function Projects() {
         </div>
         <div className="project-grid">
           {projects.map((project) => (
-            <article className="project-card" key={project.title} data-reveal>
+            <article className="project-card" key={project.title}>
               <a
                 href={project.link ?? project.github}
                 target="_blank"

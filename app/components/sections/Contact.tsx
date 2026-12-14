@@ -50,7 +50,7 @@ export default function Contact() {
   return (
     <section id="contact" className="section">
       <div className="container">
-        <div className="contact-panel" data-reveal>
+        <div className="contact-panel">
           <div>
             <p className="eyebrow">Contact</p>
             <h2>Let’s build something together.</h2>

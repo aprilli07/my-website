@@ -7,7 +7,6 @@ const columns = [
     links: [
       { name: "Experience", href: "#experience" },
       { name: "Projects", href: "#projects" },
-      { name: "Toolkit", href: "#toolkit" },
       { name: "Contact", href: "#contact" },
     ],
   },

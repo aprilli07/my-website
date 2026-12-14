@@ -9,10 +9,11 @@ export default function About() {
         </p>
         <div>
           <p className="about-text">
-            I’m a Computer Science student at the University of Waterloo who
-            turns messy, real-world problems into software people rely on —
-            from cloud platforms at Ontario Power Generation to LLM pipelines at
-            AuxioAI.
+            I study Computer Science at the University of Waterloo and build
+            software for the real world. Across three internships, I’ve shipped
+            enterprise cloud platforms at Ontario Power Generation, LLM
+            pipelines at AuxioAI and a production web platform at Accelerate
+            Alberta.
           </p>
           <dl className="stats">
             {stats.map((stat) => (

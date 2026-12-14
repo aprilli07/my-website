@@ -24,8 +24,7 @@ export default function Hero() {
 
       <div className="container hero-foot">
         <p className="hero-intro" data-hero>
-          I turn complex problems into dependable software — from enterprise
-          cloud platforms to <em>applied AI</em>.
+          Exploring software engineering, artificial intelligence, <em>and everything in between</em>.
         </p>
         <a
           className="hero-ring"
